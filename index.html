@@ -325,7 +325,7 @@ const OLAY = [
 const ENERJI = 4;
 const ZORLUK = {
   kolay:{ad:"Kolay",not:"Zayıf rakipler, bol gelir",rakip:-3,kazanc:1.08,gelir:1.15,yipranma:.85,gider:.85},
-  normal:{ad:"Normal",not:"Dengeli bir yarış",rakip:2,kazanc:.95,gelir:.95,yipranma:1.15,gider:1},
+  normal:{ad:"Normal",not:"Dengeli bir yarış",rakip:4,kazanc:.92,gelir:.95,yipranma:1.15,gider:1},
   zor:{ad:"Zor",not:"Güçlü rakipler, kıt kaynak",rakip:5,kazanc:.93,gelir:.82,yipranma:1.3,gider:1.15}
 };
 
@@ -559,7 +559,7 @@ function tamamla(k){
 function log(m){ G.log.unshift(`${yil()} ${ceyrek()}: ${m}`); G.log.length = Math.min(G.log.length,40); }
 
 /* Özellik kazanım hızı: küçüldükçe yükseliş uzar */
-const KAZANIM = .56;
+const KAZANIM = .48;
 /* Kazançlar seviye yükseldikçe yavaşlar */
 function etki(e){
   const out=[], c=sehir(), u=uzmanlik(G.il), b=partiBonus();
@@ -752,6 +752,7 @@ function vaatSor(hak){
   modal(`<h2>Vaat seç</h2><p class="mut">${h===7?"Görev süren sonunda ülke göstergelerine bakılacak.":"Kazanırsan süresi içinde yerine getirmelisin. Büyük söz çok oy getirir ama zordur."} Kalan hak: ${hak}</p>`,
     L.map(v=>({t:`${v.ad}<small>${h===7?`Hedef: ${GOSTERGE[v.id]} en az ${v.hedef}`:`${v.adim} adımda tamamlanır`}, oy etkisi ${v.puan>=4?"yüksek":v.puan>=3?"orta":"düşük"}${v.uzm?", ilinin önceliği":""}</small>`,
       f:()=>{ G.kamp.vaat.push(v); G.kamp.puan+=v.puan+(v.uzm?1.5:0); anketKaydet(); kaydet(); ciz(); vaatSor(hak-1); }}))
+    .concat({t:"Yalan vaat ver<small>Çok oy getirir; ortaya çıkarsa ağır bedeli var</small>",f:()=>yalanVaatSor(hak)})
     .concat({t:G.kamp.vaat.length?"Bu kadar yeter":"Vaatsiz devam et"}));
 }
 function kampEylem(){
@@ -767,7 +768,7 @@ function kampanyaYap(i){
   const k=kampEylem()[i];
   if(!G.kamp||G.para<k.ucret||!harca()) return;
   G.para-=k.ucret; G.kamp.yapilan=(G.kamp.yapilan||0);
-  let p=k.puan*Math.max(.3,1-G.kamp.yapilan/10)*(G.ekip.mudur?1.3:1)*verim(); /* tekrar ettikçe etki azalır */
+  let p=k.puan*Math.max(.3,1-G.kamp.yapilan/10)*(G.ekip.mudur?1.3:1)*verim()*(1+.07*(G.medya||0)); /* tekrar ettikçe etki azalır */
   if(k.test) p*=(G.s.bilgi+rnd(0,40))/70;
   G.kamp.yapilan++; G.kamp.puan+=p; if(k.e) etki(k.e);
   anketKaydet(); bitir(`Kampanya, ${k.ad.toLocaleLowerCase("tr")}: destek yükseldi.`);
@@ -871,6 +872,7 @@ function sonuc(kazan,L,not){
   } else {
     G.bekle=h===7?12:6; if(h===7) muhalefeteGec(PARTI[ana.parti]?ana.parti:null,false); etki({bilgi:5,tanin:3}); log(`${ad} seçimini kaybettin.`); son="Tecrübe kazandın. Eksiklerini gider ve yeniden dene.";
   }
+  if(kazan) G.yalanlar=(G.yalanlar||[]).concat((K.yalan||[]).map(v=>v.ad));
   kaydet(); ciz();
   modal(`${kazan?bayrak("pencere"):""}<h2>${kazan?"Kazandın!":"Seçimi kaybettin"}</h2>${not?`<p class="mut">${not}</p>`:""}${tablo(L)}${harita}<p style="margin-top:12px">${son}</p>`);
 }
@@ -927,7 +929,8 @@ function donemBitir(){
   partiOyDonemi();
   derinDonemi();
   muhalefetDonemi();
-  if(G.ulke){ ekonomiDonemi(); disDonemi(); dagilimDonemi(); tesisDonemi(); argeDonemi(); orduDonemi(); ulkeDonemi(); if(!G.bitti) kabineDonemi(); darbeDonemi(); }
+  yalanKontrol(); medyaDonemi();
+  if(G.ulke){ ekonomiDonemi(); disDonemi(); dagilimDonemi(); tesisDonemi(); bolgeDonemi(); argeDonemi(); orduDonemi(); ulkeDonemi(); if(!G.bitti) kabineDonemi(); darbeDonemi(); }
   if(!G.bitti) genelDonemi();
   if(!G.bitti) yargiDonemi();
   if(!G.bitti) ortakDonemi();
@@ -1244,6 +1247,9 @@ const KIRLI = [
   kirli(7,"yandas","🏢","Mega ihaleleri yandaşlara dağıt",32,{para:25000000,butce:-70,u:{ekonomi:-6}}),
   kirli(7,"ortulu","🗝️","Kamu kaynağını kendi ağına aktar",24,{para:12000000,butce:-45,u:{saglik:-4,egitim:-4}})
 ];
+/* Dini duyguları siyasi çıkar için kullanma: muhafazakâr kitleyi toplar, gençleri ve memurları uzaklaştırır */
+[[2,"Dini duyguları oy için kullan",14,3],[3,"Dini söylemi siyasete alet et",17,4],[4,"Dini cemaat bağlantılarını seçimde işlet",20,5],[5,"Dini söylemi mitinglerin merkezine koy",22,6],[6,"Dini hassasiyetleri rakiplere karşı silaha çevir",25,7],[7,"Dini motifleri devlet politikası için kullan",28,5]].forEach(([sev,ad,leke,g])=>
+  KIRLI.push(kirli(sev,"dinsel"+sev,"🕌",ad,leke,Object.assign({k:{emekli:g,ciftci:g,esnaf:g*.6,genc:-g,memur:-g*.7}},sev<7?{e:{tanin:g+3,teskilat:g},ic:g}:{u:{destek:g,dis:-3}}))));
 const KIRLI_BEKLE=4;
 const sizmaIhtimali = () => G.leke<1?0:sinirla(G.leke/480*(G.kamp?1.5:1)*zorluk().yipranma+(G.skandal?.05:0),0,.7);
 const iadeBedeli = () => Math.round(G.kirli*.6);
@@ -1261,6 +1267,7 @@ function yolsuzluk(id){
   G.yetki["k_"+x.id]=G.tur+KIRLI_BEKLE;
   G.para+=(x.para||0)-(x.ucret||0); G.kirli+=(x.para||0)+(x.ucret||0); G.leke=Math.min(100,G.leke+x.leke);
   const d=[x.para&&`+${tl(x.para)}`,x.e&&etki(x.e),x.u&&ulkeEtki(x.u)].filter(Boolean).join(", ");
+  if(x.k) kitleEtki(x.k);
   if(x.ic) icDegis(x.ic); if(x.butce) G.ulke.butce+=x.butce;
   log(`Karanlık iş: ${x.ad}`);
   if(Math.random()<.015+G.leke/900) return skandal();
@@ -1281,7 +1288,7 @@ function ortbas(){
 /* Dosya basına düşer: ağır darbe, ardından savunma seçimi */
 function skandal(){
   if(G.skandalAktif||G.bitti) return;
-  const S=Math.round(sinirla(G.leke+15,25,100));
+  const S=Math.round(sinirla(G.leke+15,25,100)*(1-.09*(G.medya||0)));
   G.skandalAktif=S; G.skandal++;
   etki({itibar:-(18+S*.45)}); icDegis(-(12+S/3));
   kitleEtki(Object.fromEntries(Object.keys(KITLE).map(k=>[k,-(6+S/8)])));
@@ -1608,7 +1615,8 @@ function davaKarti(){
 /* ========== CUMHURBAŞKANLIĞI ========== */
 const DONEM = 20; /* 5 yıl */
 function ulkeBaslat(destek,vaat){
-  G.ulke={ekonomi:44,egitim:47,saglik:49,dis:50,butce:140,destek,donem:(G.cbDonem||0)+1,kalan:DONEM,vaat,karne:false,kullanilan:{},eko:ekoBaslat(),iliski:iliskiUret(),anlasma:{},disSon:{},kriz:0,arge:rnd(18,26),ordu:rnd(42,52),tesis:{},dagilim:{saglik:1,egitim:1,savunma:1,altyapi:1},pakt:{},buyukelci:{}};
+  G.ulke={ekonomi:44,egitim:47,saglik:49,dis:50,butce:140,destek,donem:(G.cbDonem||0)+1,kalan:DONEM,vaat,karne:false,kullanilan:{},eko:ekoBaslat(),iliski:iliskiUret(),anlasma:{},disSon:{},kriz:0,arge:rnd(18,26),ordu:rnd(42,52),tesis:{},dagilim:{saglik:1,egitim:1,savunma:1,altyapi:1},pakt:{},buyukelci:{},enerjiA:{}};
+  disTamamla(G.ulke); kurumTamamla(G.ulke);
 }
 const butceGeliri = () => Math.round(25+G.ulke.ekonomi*.7);
 function ulkeEtki(e){
@@ -1616,7 +1624,7 @@ function ulkeEtki(e){
   if(!u) return "";
   for(const k in e){
     let v=e[k];
-    if(v>0&&k!=="destek") v*=(1-u[k]/125)*1.05*(G.ekip.danisman?1.1:1);
+    if(v>0) v*=k==="destek"?.85:(1-u[k]/125)*.86*(G.ekip.danisman?1.1:1);
     const once=u[k]; u[k]=sinirla(once+v,0,100);
     const f=Math.round((u[k]-once)*10)/10;
     if(f) out.push(`${GOSTERGE[k]||"Halk desteği"} ${f>0?"+":""}${ondalik(f)}`);
@@ -2409,18 +2417,49 @@ U("Vergi affı talebi","İş dünyası vergi borçları için af istiyor.",[
 
 /* ========== DIŞ İŞLERİ (Cumhurbaşkanıyken) ========== */
 /* Ülke ve blok adları gerçektir; ilişki düzeyleri, tutumlar ve olaylar oyun kurgusudur. */
-const DIS_TARAF = {ab:"Avrupa Birliği",abd:"ABD",rusya:"Rusya",cin:"Çin",turk:"Türk Devletleri",korfez:"Körfez ülkeleri",komsu:"Komşu ülkeler",afrika:"Afrika ülkeleri"};
-/* Bir büyük güçle yakınlaşmak diğer tarafla küçük bir mesafe yaratır */
-const DENGE = {abd:["rusya","cin"],ab:["rusya"],rusya:["abd","ab"],cin:["abd"]};
+/* Dünyanın en güçlü 20 ülkesi. w: genel güç (1-10), tr: tek=teknoloji, sil=savunma sanayi, enerji, pazar=büyük iç pazar,
+   kd: kamuoyunun sıcaklığı (-1..1), rakip: yakınlaşınca kızan ülkeler, bl: aynı gruptakiler birlikte hareket eder */
+const ULKE = {
+  abd:{ad:"ABD",w:10,bl:"bati",tr:["tek","sil","pazar"],kd:-.2,rakip:["cin","rusya","iran"]},
+  cin:{ad:"Çin",w:10,bl:"dogu",tr:["tek","pazar","sil"],kd:0,rakip:["abd","hindistan"]},
+  rusya:{ad:"Rusya",w:8,bl:"dogu",tr:["enerji","sil"],kd:-.1,rakip:["abd","polonya"]},
+  almanya:{ad:"Almanya",w:8,bl:"bati",tr:["tek","pazar"],kd:.1,rakip:[]},
+  japonya:{ad:"Japonya",w:7,bl:"asya",tr:["tek","pazar"],kd:.1,rakip:[]},
+  hindistan:{ad:"Hindistan",w:7,bl:"asya",tr:["pazar","tek"],kd:0,rakip:["pakistan","cin"]},
+  ingiltere:{ad:"İngiltere",w:7,bl:"bati",tr:["sil","tek"],kd:-.1,rakip:[]},
+  fransa:{ad:"Fransa",w:7,bl:"bati",tr:["sil","tek"],kd:-.1,rakip:[]},
+  italya:{ad:"İtalya",w:6,bl:"bati",tr:["pazar"],kd:.1,rakip:[]},
+  guneykore:{ad:"Güney Kore",w:6,bl:"asya",tr:["tek","sil","pazar"],kd:.2,rakip:[]},
+  suudi:{ad:"Suudi Arabistan",w:6,bl:"korfez",tr:["enerji","pazar"],kd:.3,rakip:["iran"]},
+  brezilya:{ad:"Brezilya",w:5,bl:"guney",tr:["pazar","enerji"],kd:.1,rakip:[]},
+  kanada:{ad:"Kanada",w:5,bl:"bati",tr:["enerji","pazar"],kd:.1,rakip:[]},
+  iran:{ad:"İran",w:5,bl:"korfez",tr:["enerji","sil"],kd:.1,rakip:["israel","suudi","abd"]},
+  israel:{ad:"İsrail",w:5,bl:"bati",tr:["tek","sil"],kd:-.7,rakip:["iran"]},
+  pakistan:{ad:"Pakistan",w:5,bl:"asya",tr:["sil"],kd:.4,rakip:["hindistan"]},
+  endonezya:{ad:"Endonezya",w:4,bl:"asya",tr:["pazar","enerji"],kd:.3,rakip:[]},
+  misir:{ad:"Mısır",w:4,bl:"korfez",tr:["pazar"],kd:.2,rakip:[]},
+  polonya:{ad:"Polonya",w:4,bl:"bati",tr:["sil"],kd:0,rakip:["rusya"]},
+  ispanya:{ad:"İspanya",w:4,bl:"bati",tr:["pazar"],kd:.1,rakip:[]}
+};
+const DIS_TARAF = Object.fromEntries(Object.entries(ULKE).map(([k,v])=>[k,v.ad]));
+const TR_AD = {tek:"teknoloji",sil:"savunma sanayi",enerji:"enerji",pazar:"büyük pazar"};
+const GUC_TOPLAM = Object.values(ULKE).reduce((a,c)=>a+c.w,0);
 const iliskiUret = () => Object.fromEntries(Object.keys(DIS_TARAF).map(k=>[k,Math.round(rnd(40,58))]));
-const iliskiOrt = () => Object.values(G.ulke.iliski).reduce((a,b)=>a+b,0)/Object.keys(DIS_TARAF).length;
+/* Ağırlıklı ortalama: güçlü ülkelerle ilişki daha çok sayılır */
+const iliskiOrt = () => Object.entries(ULKE).reduce((a,[k,c])=>a+G.ulke.iliski[k]*c.w,0)/GUC_TOPLAM;
 const iliskiAdi = v => v>=75?"Müttefik düzeyinde":v>=60?"Dostane":v>=40?"Olağan":v>=25?"Gergin":"Kopma noktasında";
 const bakanKatsayi = () => { const b=G.kabine.dis; return b?.6+b.yetenek/110:.65; };
 function iliskiDegis(k,v){
   const u=G.ulke; if(!u) return "";
-  if(v>0) v*=(1-u.iliski[k]/135)*bakanKatsayi()*1.15;
+  if(v>0) v*=(1-u.iliski[k]/135)*bakanKatsayi()*.9;
   const once=u.iliski[k]; u.iliski[k]=sinirla(once+v,0,100);
   const f=Math.round(u.iliski[k]-once);
+  /* Yayılma: yakınlaşmak rakipleri kızdırır, aynı gruptakileri memnun eder */
+  if(Math.abs(f)>=3){
+    const c=ULKE[k];
+    for(const r of c.rakip) u.iliski[r]=sinirla(u.iliski[r]+(f>0?-f*.22:-f*.08),0,100);
+    for(const x in ULKE) if(x!==k&&ULKE[x].bl===c.bl&&!c.rakip.includes(x)&&f>0) u.iliski[x]=sinirla(u.iliski[x]+f*.1,0,100);
+  }
   return f?`${DIS_TARAF[k]} ${f>0?"+":""}${f}`:"";
 }
 const DIS_HAMLE = [
@@ -2430,56 +2469,102 @@ const DIS_HAMLE = [
   {id:"tatbikat",ad:"Ortak askeri tatbikat",butce:14,esik:50,ordu:40,not:"İlişki, ordu ve dış itibar; ordu düzeyin en az 40 olmalı"},
   {id:"ticaret",ad:"Ticaret anlaşması",butce:20,esik:60,not:"Her dönem bütçeye gelir; hitabet ve bilgiye bağlı"},
   {id:"pakt",ad:"Savunma iş birliği imzala",butce:28,esik:75,ordu:55,tek:true,not:"Tek seferlik; her dönem dış itibara katkı sağlar. İlişki en az 75, ordu en az 55 olmalı"},
+  {id:"kultur",ad:"Kültür haftası",butce:6,esik:0,not:"İlişki biraz güçlenir, dış itibar artar"},
+  {id:"spor",ad:"Spor ve gençlik diplomasisi",butce:8,esik:35,not:"İlişki ve halk desteği hafif artar"},
+  {id:"insani",ad:"İnsani yardım",butce:13,esik:0,not:"İlişki ve dış itibar güçlenir, bir kesim yardıma tepki gösterir"},
+  {id:"istihbarat",ad:"İstihbarat paylaşımı",butce:10,esik:60,not:"İlişki ve ordu hafif güçlenir"},
+  {id:"bilim",ad:"Ortak bilim programı",butce:16,esik:55,tr:"tek",not:"Ar-Ge ve eğitim güçlenir"},
+  {id:"turizm",ad:"Turizm tanıtım kampanyası",butce:11,esik:40,tr:"pazar",not:"Ekonomi ve ilişki hafif güçlenir"},
+  {id:"vize",ad:"Vize serbestisi",butce:10,esik:60,tek:true,not:"Tek seferlik; ilişki, ekonomi ve dış itibar güçlenir"},
+  {id:"ihracat",ad:"İhracat atağı",butce:18,esik:50,tr:"pazar",not:"Ticaret hacmini bir düzey artırır (en çok 5); önce ticaret anlaşması gerekir"},
+  {id:"arabulucu",ad:"Arabuluculuk yap",butce:10,esik:55,not:"Dış itibar artabilir; hitabete bağlıdır"},
+  {id:"tekno",ad:"Teknoloji ortaklığı",butce:18,esik:55,tr:"tek",not:"Ar-Ge ve ekonomi güçlenir"},
+  {id:"silah",ad:"Savunma sanayi alımı",butce:20,esik:50,tr:"sil",not:"Ordu güçlenir, ilişki biraz iyileşir"},
+  {id:"enerjiA",ad:"Enerji anlaşması",butce:16,esik:50,tr:"enerji",tek:true,not:"Tek seferlik; enflasyonu düşürür, ekonomiyi destekler"},
   {id:"yaptirim",ad:"Yaptırım uygula",butce:0,esik:0,not:"Halk desteği artabilir, ilişki ağır biçimde bozulur, ekonomi zarar görür"},
   {id:"sert",ad:"Sert açıklama yap",butce:0,esik:0,not:"Halk desteği artabilir, ilişki bozulur"}
 ];
+const hUcret = (h,k) => h.id==="ihracat"?h.butce+((G.ulke.hacim[k]||0))*6:h.butce;
 function disPenceresi(k){
   const u=G.ulke; if(!u||!DIS_TARAF[k]) return;
-  modal(`<h2>${DIS_TARAF[k]}</h2><p class="mut">İlişki ${Math.round(u.iliski[k])}: ${iliskiAdi(u.iliski[k]).toLocaleLowerCase("tr")}. Her hamle 1 eylem hakkıdır.</p>`,
-    DIS_HAMLE.map(h=>{
-      const kilit=u.iliski[k]<h.esik||(h.ordu&&u.ordu<h.ordu), var_=(h.id==="ticaret"&&u.anlasma[k])||(h.id==="elci"&&u.buyukelci[k])||(h.id==="pakt"&&u.pakt[k]);
-      return {t:`${h.ad}<small>${var_?"Zaten var":kilit?`${h.ordu&&u.ordu<h.ordu?`Ordu en az ${h.ordu}, `:""}İlişki en az ${h.esik} olmalı`:`${h.butce?`Bütçeden ${h.butce}. `:""}${h.not}`}</small>`,off:kilit||var_||u.butce<h.butce||G.enerji<1,f:()=>disHamle(k,h.id)};
+  modal(`<h2>${DIS_TARAF[k]}</h2><p class="mut">İlişki ${Math.round(u.iliski[k])}: ${iliskiAdi(u.iliski[k]).toLocaleLowerCase("tr")}. Güç ${ULKE[k].w}/10; güçlü yanı: ${ULKE[k].tr.map(t=>TR_AD[t]).join(", ")}. Her hamle 1 eylem hakkıdır.</p>`,
+    DIS_HAMLE.filter(h=>!h.tr||ULKE[k].tr.includes(h.tr)).map(h=>{
+      const kilit=u.iliski[k]<h.esik||(h.ordu&&u.ordu<h.ordu), var_=(h.id==="ticaret"&&u.anlasma[k])||(h.id==="elci"&&u.buyukelci[k])||(h.id==="pakt"&&u.pakt[k])||(h.id==="enerjiA"&&u.enerjiA[k])||(h.id==="vize"&&u.vize[k])||(h.id==="ihracat"&&(u.hacim[k]||0)>=5);
+      const onsuz=h.id==="ihracat"&&!u.anlasma[k]&&!var_;
+      return {t:`${h.ad}<small>${var_?"Zaten var":onsuz?"Önce ticaret anlaşması gerekli":kilit?`${h.ordu&&u.ordu<h.ordu?`Ordu en az ${h.ordu}, `:""}İlişki en az ${h.esik} olmalı`:`${hUcret(h,k)?`Bütçeden ${hUcret(h,k)}. `:""}${h.not}`}</small>`,off:kilit||var_||onsuz||u.butce<hUcret(h,k)||G.enerji<1,f:()=>disHamle(k,h.id)};
     }).concat({t:"Vazgeç"}));
 }
 function disHamle(k,id){
   const u=G.ulke, h=DIS_HAMLE.find(x=>x.id===id);
-  if(!u||!h||(u.disSon[k]||0)>G.tur||u.iliski[k]<h.esik||(h.ordu&&u.ordu<h.ordu)||u.butce<h.butce||
-    (id==="ticaret"&&u.anlasma[k])||(id==="elci"&&u.buyukelci[k])||(id==="pakt"&&u.pakt[k])||!harca()) return;
-  u.butce-=h.butce; if(!h.tek) u.disSon[k]=G.tur+2;
+  if(!u||!h||(u.disSon[k]||0)>G.tur||u.iliski[k]<h.esik||(h.ordu&&u.ordu<h.ordu)||u.butce<hUcret(h,k)||(id==="vize"&&u.vize[k])||(id==="ihracat"&&(!u.anlasma[k]||(u.hacim[k]||0)>=5))||
+    (id==="ticaret"&&u.anlasma[k])||(id==="elci"&&u.buyukelci[k])||(id==="pakt"&&u.pakt[k])||(id==="enerjiA"&&u.enerjiA[k])||(h.tr&&!ULKE[k].tr.includes(h.tr))||!harca()) return;
+  u.butce-=hUcret(h,k); if(!h.tek) u.disSon[k]=G.tur+2;
   const ad=DIS_TARAF[k], d=[];
-  if(id==="ziyaret"){ d.push(iliskiDegis(k,rnd(9,13))); (DENGE[k]||[]).forEach(x=>d.push(iliskiDegis(x,-2))); d.push(ulkeEtki({dis:2})); }
+  if(id==="ziyaret"){ d.push(iliskiDegis(k,rnd(9,13)),ulkeEtki({dis:1+ULKE[k].w/8})); }
+  else if(id==="kultur"){ d.push(iliskiDegis(k,5),ulkeEtki({dis:.8,destek:.4})); }
+  else if(id==="spor"){ d.push(iliskiDegis(k,5),ulkeEtki({destek:1})); }
+  else if(id==="insani"){ d.push(iliskiDegis(k,8),ulkeEtki({dis:1.5,destek:rnd(0,1)<.6?.5:-1})); }
+  else if(id==="istihbarat"){ u.ordu=sinirla(u.ordu+1.5,0,100); d.push(iliskiDegis(k,4),ulkeEtki({dis:.5})); }
+  else if(id==="bilim"){ u.arge=sinirla(u.arge+2.5+ULKE[k].w/4,0,100); d.push(iliskiDegis(k,5),ulkeEtki({egitim:1.5,dis:.5}),`Ar-Ge ${Math.round(u.arge)}`); }
+  else if(id==="turizm"){ d.push(iliskiDegis(k,4),ulkeEtki({ekonomi:1+ULKE[k].w/8})); }
+  else if(id==="vize"){ u.vize[k]=true; d.push(iliskiDegis(k,6),ulkeEtki({ekonomi:1.2,dis:1.2})); }
+  else if(id==="ihracat"){ u.hacim[k]=(u.hacim[k]||0)+1; d.push(iliskiDegis(k,2),ulkeEtki({ekonomi:1+ULKE[k].w/10}),`ticaret hacmi ${u.hacim[k]}/5`); }
+  else if(id==="arabulucu"){
+    if(G.s.hitabet+G.s.bilgi+rnd(0,80)<170){ d.push(ulkeEtki({dis:-1.5})); return bitir(`${ad} ile arabuluculuk girişimi sonuçsuz kaldı.`); }
+    d.push(iliskiDegis(k,4),ulkeEtki({dis:2.5,destek:.8}));
+  }
+  else if(id==="tekno"){ u.arge=sinirla(u.arge+4+ULKE[k].w/2,0,100); d.push(iliskiDegis(k,4),ulkeEtki({ekonomi:1.5,dis:1}),`Ar-Ge ${Math.round(u.arge)}`); }
+  else if(id==="silah"){ u.ordu=sinirla(u.ordu+4+ULKE[k].w/2.5,0,100); d.push(iliskiDegis(k,3),ulkeEtki({dis:.5}),`ordu ${Math.round(u.ordu)}`); }
+  else if(id==="enerjiA"){ u.enerjiA[k]=true; u.eko.enf=sinirla(u.eko.enf-2-ULKE[k].w/4,3,95); d.push(iliskiDegis(k,4),ulkeEtki({ekonomi:1+ULKE[k].w/5})); }
   else if(id==="elci"){ u.buyukelci[k]=true; d.push(iliskiDegis(k,3),ulkeEtki({dis:1})); }
   else if(id==="isbirligi"){ d.push(iliskiDegis(k,7),ulkeEtki({egitim:2.5,saglik:2.5,dis:1.5})); }
   else if(id==="tatbikat"){ d.push(iliskiDegis(k,8)); u.ordu=sinirla(u.ordu+1.5,0,100); d.push(ulkeEtki({dis:2})); }
   else if(id==="ticaret"){
     if(G.s.hitabet+G.s.bilgi+rnd(0,80)<185) return bitir(`${ad} ile ticaret görüşmeleri sonuçsuz kaldı.`);
-    u.anlasma[k]=true; d.push(iliskiDegis(k,4),ulkeEtki({ekonomi:5,dis:2}));
+    u.anlasma[k]=true; d.push(iliskiDegis(k,4),ulkeEtki({ekonomi:2+ULKE[k].w/3,dis:1+ULKE[k].w/6}));
   }
-  else if(id==="pakt"){ u.pakt[k]=true; d.push(iliskiDegis(k,3),ulkeEtki({dis:4})); }
-  else if(id==="yaptirim"){ d.push(iliskiDegis(k,-22),ulkeEtki({ekonomi:-3,destek:rnd(0,1)<.6?4:-1,dis:-2})); }
+  else if(id==="pakt"){ u.pakt[k]=true; u.ordu=sinirla(u.ordu+ULKE[k].w/2,0,100); d.push(iliskiDegis(k,3),ulkeEtki({dis:1+ULKE[k].w/3})); }
+  else if(id==="yaptirim"){ d.push(iliskiDegis(k,-22),ulkeEtki({ekonomi:-1-ULKE[k].w/3,destek:rnd(0,1)<.6-ULKE[k].w*.02+Math.max(0,-ULKE[k].kd)*.3?4:-1,dis:-2})); }
   else { d.push(iliskiDegis(k,-14),ulkeEtki({destek:rnd(0,1)<.65?3.5:-2,dis:-2})); }
   bitir(`${ad}, ${h.ad.toLocaleLowerCase("tr")}: ${d.filter(Boolean).join(", ")||"etkisi sınırlı kaldı"}`);
 }
 function disDonemi(){
   const u=G.ulke; if(!u) return;
   const y=zorluk().yipranma, b=G.kabine.dis, bakan=b?(b.yetenek-55)/45:-.9;
-  let gelir_=0, kotu=0, paktSayisi=0;
-  for(const k in DIS_TARAF){
-    const yavas=u.buyukelci[k]?.5:1;
-    u.iliski[k]=sinirla(u.iliski[k]-1.1*y*yavas+bakan+rnd(-1.6,1.4),0,100);
+  let gelir_=0, kotu=0, paktGuc=0, kamu=0, enfEt=0, hacimEt=0;
+  for(const k in ULKE){
+    const c=ULKE[k], yavas=u.buyukelci[k]?.5:1;
+    u.iliski[k]=sinirla(u.iliski[k]-1.3*y*yavas+bakan+rnd(-1.6,1.4),0,100);
     if(u.anlasma[k]){
-      if(u.iliski[k]<40){ delete u.anlasma[k]; log(`${DIS_TARAF[k]} ile ticaret anlaşması askıya alındı.`); }
-      else gelir_+=4;
+      if(u.iliski[k]<40){ delete u.anlasma[k]; u.hacim[k]=Math.max(0,(u.hacim[k]||0)-2); log(`${c.ad} ile ticaret anlaşması askıya alındı.`); }
+      else gelir_+=1+c.w*.7+(u.hacim[k]||0)*c.w*.2;
     }
     if(u.pakt[k]){
-      if(u.iliski[k]<55){ delete u.pakt[k]; log(`${DIS_TARAF[k]} ile savunma iş birliği askıya alındı.`); }
-      else paktSayisi++;
+      if(u.iliski[k]<55){ delete u.pakt[k]; log(`${c.ad} ile savunma iş birliği askıya alındı.`); }
+      else { paktGuc+=c.w/6; u.ordu=sinirla(u.ordu+.25*c.w/6,0,100); }
     }
-    if(u.iliski[k]<25) kotu++;
+    if(u.enerjiA[k]){
+      if(u.iliski[k]<35){ delete u.enerjiA[k]; log(`${c.ad} ile enerji anlaşması bozuldu.`); }
+      else enfEt-=.25;
+    }
+    /* Ticaret hacmi büyüdükçe o ülkeye bağımlılık da artar */
+    const hc=u.hacim[k]||0;
+    if(hc){ if(u.iliski[k]<30){ hacimEt-=hc*c.w*.04; if(Math.random()<.2) log(`${c.ad} ile gerilim ticareti aksattı.`); } else hacimEt+=hc*c.w*.012; }
+    if(u.iliski[k]<25) kotu+=c.w/5;
+    kamu+=((u.iliski[k]-50)/50)*c.kd;
+    /* Güçlü bir ülkenin ilişkisi bozulduysa ekonomik baskı uygular */
+    if(u.iliski[k]<20&&c.w>=6&&Math.random()<.3){
+      u.ekonomi=sinirla(u.ekonomi-1.2*c.w/6,0,100); u.eko.enf=sinirla(u.eko.enf+1.5,3,95);
+      log(`${c.ad} ekonomik baskı uyguladı: ticaret ve yatırım zarar gördü.`);
+    }
   }
   u.butce=Math.min(400,u.butce+gelir_);
-  u.dis=sinirla(u.dis+(iliskiOrt()-u.dis)*.2+paktSayisi*.6,0,100);
-  if(kotu){ u.ekonomi=sinirla(u.ekonomi-.6*kotu,0,100); u.destek=sinirla(u.destek-.3*kotu,0,100); }
+  u.dis=sinirla(u.dis+(iliskiOrt()-u.dis)*.2+paktGuc*.5,0,100);
+  /* Güçlü ülkelerle iyi ilişkiler ekonomiyi ve ticareti de canlı tutar */
+  const ort=iliskiOrt();
+  u.ekonomi=sinirla(u.ekonomi+(ort-50)*.02-.5*kotu+hacimEt,0,100);
+  u.eko.enf=sinirla(u.eko.enf+enfEt,3,95);
+  u.destek=sinirla(u.destek+Math.max(-1.5,Math.min(1.5,kamu*.25))-.3*kotu,0,100);
 }
 /* {u}: olayın tarafı. i: ilişki değişimi */
 const dsec = (t,i,e,son,butce,test) => ({t,i,e,son,butce,test});
@@ -2519,13 +2604,30 @@ const DIS_OLAY = [
    dsec("Programı genişlet",8,{egitim:5},"İlk öğrenciler yola çıktı.",-15),
    dsec("Küçük başlat",3,{egitim:2},"Program başladı.",-5),
    dsec("Ertele",-4,{},"Öneri rafa kalktı.")]},
+ {b:"Ekonomik baskı",m:"{u}, ticaret ve yatırımlar üzerinden Türkiye'ye baskı kuruyor.",c:[
+   dsec("Alternatif pazarlar ara",3,{ekonomi:2,dis:-1},"Yeni pazarlar açıldı.",-14),
+   dsec("Şartları kabul et",9,{destek:-5,ekonomi:3},"Baskı kalktı; kamuoyu tepkili."),
+   dsec("Direnç göster",-10,{destek:4,ekonomi:-5},"Ekonomi zarar gördü ama duruşun alkış aldı.")]},
+ {b:"Savunma sanayi teklifi",m:"{u} ortak savunma projesi öneriyor.",c:[
+   dsec("Ortak üretime gir",7,{dis:2},"Ortak üretim başladı; ordu güçleniyor.",-24,{stat:"bilgi",i:-4,e:{ekonomi:-2},km:"Teknoloji paylaşımı tıkandı."}),
+   dsec("Doğrudan satın al",3,{},"Ekipmanlar teslim alındı.",-12),
+   dsec("Reddet",-5,{destek:1},"Teklif geri çekildi.")]},
+ {b:"Teknoloji transferi",m:"{u} ileri teknoloji transferi için görüşmek istiyor.",c:[
+   dsec("Kapsamlı paket iste",8,{ekonomi:3,egitim:3},"Transfer anlaşması imzalandı.",-26,{stat:"bilgi",i:-5,e:{},km:"Şartlar ağır bulundu; görüşme bitti."}),
+   dsec("Pilot proje başlat",4,{egitim:2},"Pilot proje başladı.",-8),
+   dsec("Erteleyin",-3,{},"Fırsat kaçtı.")]},
  {b:"Arabuluculuk çağrısı",m:"{u} bir anlaşmazlıkta Türkiye'nin arabuluculuğunu istiyor.",c:[
    dsec("Masayı Türkiye'de kur",10,{dis:10,destek:3},"Uzlaşı sağlandı; dünya Ankara'yı konuşuyor.",-15,{stat:"hitabet",i:-8,e:{dis:-6,destek:-2},km:"Görüşmeler dağıldı."}),
    dsec("Nazikçe geri çevir",-4,{},"Teklif başka ülkeye gitti.")]}
 ];
+function agirlikliUlke(){
+  let r=Math.random()*GUC_TOPLAM;
+  for(const k in ULKE){ r-=ULKE[k].w; if(r<=0) return k; }
+  return "abd";
+}
 function disOlayi(){
   if(!G.ulke) return;
-  const i=sec(DIS_OLAY.map((_,i)=>i).filter(i=>!G.sonDis.includes(i))), o=DIS_OLAY[i], k=sec(Object.keys(DIS_TARAF)), ad=DIS_TARAF[k];
+  const i=sec(DIS_OLAY.map((_,i)=>i).filter(i=>!G.sonDis.includes(i))), o=DIS_OLAY[i], k=agirlikliUlke(), ad=DIS_TARAF[k];
   G.sonDis=[i,...G.sonDis].slice(0,5);
   const metin=o.m.replace("{u}",ad);
   modal(`<h2>${o.b}</h2><p>${metin}</p><p class="mut">İlişki: ${Math.round(G.ulke.iliski[k])}</p>`,o.c.map(c=>({t:c.t+(c.butce?`<small>Bütçeden ${-c.butce}</small>`:""),off:!!c.butce&&G.ulke.butce<-c.butce,f:()=>{
@@ -2540,8 +2642,8 @@ function disOlayi(){
 function disKarti(){
   const u=G.ulke, e=G.enerji<1||!!G.bitti;
   return `<div class="card"><h2>Dış işleri</h2>
-    <p class="mut" style="margin-bottom:6px">Ortalama ilişki ${Math.round(iliskiOrt())}. İlişkiler ilgi görmezse soğur; ${G.kabine.dis?`Dışişleri Bakanın yetenek ${G.kabine.dis.yetenek}.`:"Dışişleri Bakanı olmadan daha hızlı soğur."}</p>
-    ${Object.entries(DIS_TARAF).map(([k,ad])=>{const v=u.iliski[k], bekle=(u.disSon[k]||0)-G.tur, etiket=[u.anlasma[k]&&"Ticaret",u.pakt[k]&&"Savunma paktı",u.buyukelci[k]&&"Büyükelçilik"].filter(Boolean).join(", ");return `<div class="gorev"><div><b>${ad}</b><small>${Math.round(v)}, ${iliskiAdi(v).toLocaleLowerCase("tr")}${etiket?`. ${etiket}`:""}</small><div class="bar"><i style="width:${v}%${v<25?";background:var(--red)":""}"></i></div></div><button data-dis="${k}" ${e||bekle>0?"disabled":""}>${bekle>0?`${bekle} dönem`:"Görüş"}</button></div>`}).join("")}
+    <p class="mut" style="margin-bottom:6px">Dünyanın en güçlü 20 ülkesi. Güce göre ağırlıklı ortalama ilişki ${Math.round(iliskiOrt())}. Dış ticaret hacmi: ${Object.values(u.hacim).reduce((a,b)=>a+b,0)} birim. İlişkiler ilgi görmezse soğur; ${G.kabine.dis?`Dışişleri Bakanın yetenek ${G.kabine.dis.yetenek}.`:"Dışişleri Bakanı olmadan daha hızlı soğur."}</p>
+    ${Object.entries(ULKE).map(([k,c])=>{const ad=c.ad;const v=u.iliski[k], bekle=(u.disSon[k]||0)-G.tur, etiket=[u.anlasma[k]&&"Ticaret",u.pakt[k]&&"Savunma paktı",u.buyukelci[k]&&"Büyükelçilik",u.vize[k]&&"Vizesiz",(u.hacim[k]||0)>0&&`Ticaret hacmi ${u.hacim[k]}/5`].filter(Boolean).join(", ");return `<div class="gorev"><div><b>${ad}</b><small>Güç ${c.w}/10, ${c.tr.map(t=>TR_AD[t]).join(", ")}. İlişki ${Math.round(v)}, ${iliskiAdi(v).toLocaleLowerCase("tr")}${etiket?`. ${etiket}`:""}</small><div class="bar"><i style="width:${v}%${v<25?";background:var(--red)":""}"></i></div></div><button data-dis="${k}" ${e||bekle>0?"disabled":""}>${bekle>0?`${bekle} dönem`:"Görüş"}</button></div>`}).join("")}
     <p class="mut">Ülke ve blok adları gerçektir; ilişkiler ve olaylar kurgudur.</p></div>`;
 }
 
@@ -2578,7 +2680,7 @@ function darbeUyarisi(){
 }
 
 /* ========== DÖNEM HAKKI: yükseliş günlere yayılır ========== */
-const HAK_EN_COK = 24, HAK_SURE = 30*60*1000;
+const HAK_EN_COK = 12, HAK_SURE = 30*60*1000;
 function hakGuncelle(){
   const simdi=Date.now();
   /* Saat geriye alınırsa sayaç yeniden başlar */
@@ -2611,6 +2713,44 @@ function hakSayaciniBaslat(){
 /* Eski kayıtlardaki Cumhurbaşkanlığına yeni alanları ekler */
 function disTamamla(u){
   if(!u.iliski) Object.assign(u,{iliski:iliskiUret(),anlasma:{},disSon:{},kriz:0});
+  for(const f of ["anlasma","disSon","pakt","buyukelci","enerjiA","hacim","vize","girisimSon"]) u[f]=u[f]||{};
+  /* Eski blok kayıtlarını yeni ülke listesine çevirir */
+  for(const f of ["iliski","anlasma","disSon","pakt","buyukelci","enerjiA","hacim","vize"]) for(const k of Object.keys(u[f])) if(!ULKE[k]) delete u[f][k];
+  for(const k in ULKE) if(!(k in u.iliski)) u.iliski[k]=Math.round(rnd(40,58));
+}
+
+
+/* ========== DİPLOMATİK GİRİŞİMLER: birçok ülkeyi aynı anda etkileyen büyük hamleler ========== */
+const gruptakiler = bl => Object.keys(ULKE).filter(k=>ULKE[k].bl===bl);
+const rastgeleUlkeler = n => Object.keys(ULKE).sort(()=>Math.random()-.5).slice(0,n);
+const DIS_GIRISIM = [
+  {id:"zirve",ad:"Dünya liderleri zirvesi",ikon:"🌐",butce:30,bekle:6,not:"Tüm ülkelerle ilişki ve dış itibar; hitabete bağlı",f:()=>{
+    if(G.s.hitabet+rnd(0,70)<85){ return [ulkeEtki({dis:-2.5,destek:-1}),"Zirve beklenen ilgiyi görmedi."]; }
+    return [Object.keys(ULKE).map(k=>iliskiDegis(k,4)).filter(Boolean).slice(0,3).join(", ")+"…",ulkeEtki({dis:4,destek:1.5}),"Zirve büyük ses getirdi."]; }},
+  {id:"bati",ad:"Batı ile ortak girişim",ikon:"🏛️",butce:18,bekle:4,not:"Batı grubundaki ülkelerle ilişki",f:()=>[gruptakiler("bati").map(k=>iliskiDegis(k,5)).filter(Boolean).join(", "),ulkeEtki({dis:1}),"Batı başkentleriyle temaslar yoğunlaştı."]},
+  {id:"dogu",ad:"Doğu ile stratejik diyalog",ikon:"🧭",butce:18,bekle:4,not:"Rusya, Çin ve İran ile ilişki",f:()=>[gruptakiler("dogu").map(k=>iliskiDegis(k,5)).filter(Boolean).join(", "),ulkeEtki({dis:1}),"Doğu ile diyalog derinleşti."]},
+  {id:"asya",ad:"Asya açılımı",ikon:"🌏",butce:18,bekle:4,not:"Japonya, Hindistan, Güney Kore, Pakistan, Endonezya",f:()=>[gruptakiler("asya").map(k=>iliskiDegis(k,5)).filter(Boolean).join(", "),ulkeEtki({ekonomi:1.5}),"Asya'da yeni kapılar açıldı."]},
+  {id:"korfez",ad:"Orta Doğu ve Körfez turu",ikon:"🕌",butce:16,bekle:4,not:"Suudi Arabistan, İran, Mısır ile ilişki",f:()=>[gruptakiler("korfez").map(k=>iliskiDegis(k,5)).filter(Boolean).join(", "),ulkeEtki({destek:1,dis:1}),"Bölge ziyaretleri verimli geçti."]},
+  {id:"baris",ad:"Barış girişimi",ikon:"🕊️",butce:20,bekle:5,not:"Rakip ülkeler arasında köprü; dış itibar artar, hitabete bağlıdır",f:()=>{
+    if(G.s.hitabet+G.s.bilgi+rnd(0,70)<150) return [ulkeEtki({dis:-2}),"Girişim sonuç vermedi."];
+    for(const k in ULKE) if(ULKE[k].rakip.length) G.ulke.iliski[k]=sinirla(G.ulke.iliski[k]+2,0,100);
+    return [ulkeEtki({dis:5,destek:2}),"Taraflar masaya oturdu."]; }},
+  {id:"fon",ad:"Küresel kalkınma fonu",ikon:"🤝",butce:25,bekle:5,not:"Dış itibar ve büyük pazarlarla ilişki",f:()=>[Object.keys(ULKE).filter(k=>ULKE[k].tr.includes("pazar")).map(k=>iliskiDegis(k,3)).filter(Boolean).slice(0,3).join(", ")+"…",ulkeEtki({dis:4,egitim:1}),"Fon, birçok ülkede olumlu karşılandı."]},
+  {id:"tanitim",ad:"Dış tanıtım atağı",ikon:"📣",butce:14,bekle:3,not:"Dış itibar, ekonomi ve halk desteği hafif artar",f:()=>[ulkeEtki({dis:2.5,ekonomi:1,destek:1}),"Tanıtım kampanyası dikkat çekti."]},
+  {id:"heyet",ad:"Ticaret heyetleri turu",ikon:"💼",butce:24,bekle:4,not:"Rastgele 4 ülkeyle ilişki, ekonomi",f:()=>[rastgeleUlkeler(4).map(k=>iliskiDegis(k,4)).filter(Boolean).join(", "),ulkeEtki({ekonomi:2.5}),"Heyetler ticaret görüşmeleri yaptı."]},
+  {id:"savdip",ad:"Savunma diplomasisi turu",ikon:"🛡️",butce:20,bekle:4,not:"Savunma sanayisi güçlü ülkelerle ilişki, ordu",f:()=>{ G.ulke.ordu=sinirla(G.ulke.ordu+2.5,0,100); return [Object.keys(ULKE).filter(k=>ULKE[k].tr.includes("sil")).slice(0,5).map(k=>iliskiDegis(k,3)).filter(Boolean).join(", "),ulkeEtki({dis:1}),"Savunma temasları ordu işbirliğini artırdı."]; }}
+];
+function disGirisim(id){
+  const u=G.ulke, g=DIS_GIRISIM.find(x=>x.id===id);
+  if(!u||!g||(u.girisimSon[id]||0)>G.tur||u.butce<g.butce||!harca()) return;
+  u.butce-=g.butce; u.girisimSon[id]=G.tur+g.bekle;
+  const r=g.f(), son=r[r.length-1], d=r.slice(0,-1).filter(Boolean).join(", ");
+  bitir(`${g.ad}: ${son} ${d}`);
+}
+function girisimKarti(){
+  const u=G.ulke, e=G.enerji<1||!!G.bitti;
+  return `<div class="card"><h2>Diplomatik girişimler</h2><p class="mut" style="margin-bottom:8px">Birçok ülkeyi aynı anda etkileyen büyük hamleler. Her biri 1 eylem hakkıdır ve bir süre tekrarlanamaz.</p>
+    ${DIS_GIRISIM.map(g=>{const b=(u.girisimSon[g.id]||0)-G.tur;return `<div class="gorev"><div><b>${g.ikon} ${g.ad}</b><small>Bütçeden ${g.butce}. ${g.not}.</small></div><button data-girisim="${g.id}" ${e||b>0||u.butce<g.butce?"disabled":""}>${b>0?`${b} dönem`:"Başlat"}</button></div>`;}).join("")}</div>`;
 }
 
 /* ========== BÜTÇE DAĞILIMI, TESİSLER, AR-GE VE ORDU (Cumhurbaşkanıyken) ========== */
@@ -2618,17 +2758,21 @@ const DAGILIM = {
   saglik:{ad:"Sağlık",hedef:"saglik"}, egitim:{ad:"Eğitim",hedef:"egitim"},
   savunma:{ad:"Savunma",hedef:"ordu"}, altyapi:{ad:"Altyapı",hedef:"ekonomi"}
 };
-const DAGILIM_S = ["Az","Orta","Çok"], DAGILIM_MALIYET = [4,9,17], DAGILIM_KAZANC = [.35,.95,1.85];
+const PAY_ADIM = 5, HAVUZ = 38;
+const payToplam = () => Object.values(G.ulke.pay).reduce((a,b)=>a+b,0);
 function dagilimDegistir(v){
-  const [k,i]=v.split(":"); if(!G.ulke||!DAGILIM[k]) return;
-  G.ulke.dagilim[k]=+i; bitir(`Bütçe dağılımı: ${DAGILIM[k].ad.toLocaleLowerCase("tr")} payı "${DAGILIM_S[i].toLocaleLowerCase("tr")}" yapıldı.`);
+  const [k,d]=v.split(":"), u=G.ulke; if(!u||!DAGILIM[k]) return;
+  const yeni=u.pay[k]+(+d);
+  if(yeni<0||yeni>60||payToplam()+(+d)>100) return;
+  u.pay[k]=yeni; kaydet(); ciz();
 }
-const dagilimGideri = () => Object.values(G.ulke.dagilim).reduce((a,i)=>a+DAGILIM_MALIYET[i],0);
+const dagilimGideri = () => Math.round(HAVUZ*payToplam()/100);
 function dagilimDonemi(){
-  const u=G.ulke, d=u.dagilim;
+  const u=G.ulke, p=u.pay;
   u.butce=Math.max(0,u.butce-dagilimGideri());
-  u.ordu=sinirla(u.ordu+DAGILIM_KAZANC[d.savunma]*(1-u.ordu/130),0,100);
-  ulkeEtki({saglik:DAGILIM_KAZANC[d.saglik],egitim:DAGILIM_KAZANC[d.egitim],ekonomi:DAGILIM_KAZANC[d.altyapi]});
+  const kz = x => .95*Math.pow(x/25,.75) - (x<10?.4:0);
+  u.ordu=sinirla(u.ordu+kz(p.savunma)*(1-u.ordu/130),0,100);
+  ulkeEtki({saglik:kz(p.saglik),egitim:kz(p.egitim),ekonomi:kz(p.altyapi)});
 }
 
 /* ---- Tesisler: tek seferlik kurulum, her dönem sabit katkı ---- */
@@ -2713,16 +2857,127 @@ function kurumTamamla(u){
   if(u.arge===undefined) u.arge=rnd(18,26);
   if(u.ordu===undefined) u.ordu=rnd(42,52);
   if(!u.tesis) u.tesis={};
-  if(!u.dagilim) u.dagilim={saglik:1,egitim:1,savunma:1,altyapi:1};
+  if(!u.pay) u.pay={saglik:25,egitim:25,savunma:25,altyapi:25};
   if(!u.pakt) u.pakt={};
   if(!u.buyukelci) u.buyukelci={};
+  if(!u.enerjiA) u.enerjiA={};
+  if(!u.kalk) u.kalk=kalkBaslat();
+  if(!u.yatSon) u.yatSon={};
 }
 
 function dagilimKarti(){
-  const u=G.ulke, e=G.enerji<1||!!G.bitti, d=u.dagilim, g=dagilimGideri();
-  return `<div class="card"><h2>Bütçe dağılımı</h2>
-    <p class="mut" style="margin-bottom:6px">Dönemlik bütçenin alanlara dağılımı. Dönem başına gider: ${g}, kasanda ${Math.round(u.butce)}.</p>
-    ${Object.entries(DAGILIM).map(([k,a])=>`<span class="label">${a.ad}</span><div class="tempo" role="group" aria-label="${a.ad}">${DAGILIM_S.map((ad,i)=>`<button data-dagilim="${k}:${i}" class="${d[k]===i?"sel":""}" aria-pressed="${d[k]===i}" ${e?"disabled":""}>${ad}</button>`).join("")}</div>`).join("")}</div>`;
+  const u=G.ulke, e=G.enerji<1||!!G.bitti, t=payToplam();
+  return `<div class="card"><h2>Bütçe tahsisi</h2>
+    <p class="mut" style="margin-bottom:6px">Dönemlik harcama havuzunu yüzdelerle dağıt. Dağıtılmayan pay kasada kalır; payı %10'un altına inen alan geriler. Dönem başına gider: ${dagilimGideri()}, kasanda ${Math.round(u.butce)}. Dağıtılmamış: %${100-t}.</p>
+    ${Object.entries(DAGILIM).map(([k,a])=>{const v=u.pay[k];return `<div class="gorev"><div><b>${a.ad}</b><small>%${v}</small><div class="bar"><i style="width:${v/60*100}%${v<10?";background:var(--red)":""}"></i></div></div><div class="two"><button data-dagilim="${k}:-${PAY_ADIM}" aria-label="${a.ad} payını azalt" ${v<PAY_ADIM?"disabled":""}>−${PAY_ADIM}</button><button data-dagilim="${k}:+${PAY_ADIM}" aria-label="${a.ad} payını artır" ${t+PAY_ADIM>100||v+PAY_ADIM>60?"disabled":""}>+${PAY_ADIM}</button></div></div>`;}).join("")}</div>`;
+}
+
+/* ---- Hile kodu: doğru kombinasyonla doğrudan Cumhurbaşkanı olunur ---- */
+const HILE_KOD = "CB1923";
+function hileKarti(){
+  if(G.ulke||G.bitti) return "";
+  return `<div class="card"><h2>Hile kodu</h2><p class="mut" style="margin-bottom:8px">Doğru kodu girersen doğrudan Cumhurbaşkanı olursun.</p>
+    <input id="hileKod" type="text" autocomplete="off" autocapitalize="characters" placeholder="Kod" aria-label="Hile kodu" style="width:100%;margin-bottom:8px">
+    <button id="hileBtn">Uygula</button></div>`;
+}
+function hileUygula(){
+  const k=($("hileKod")?.value||"").trim().toUpperCase();
+  if(G.ulke||G.bitti) return;
+  if(k!==HILE_KOD) return bildir("Kod yanlış.");
+  G.kamp=null; G.sev=7; G.kidem=0; G.bekle=1; G.gorevler={}; G.kazandi=true; G.iktidar=G.parti; G.imza=0; G.hak=HAK_EN_COK; G.enerji=ENERJI;
+  ulkeBaslat(60,[]);
+  log("🏆 Hile koduyla Cumhurbaşkanı oldun.");
+  kaydet(); ciz();
+  modal(`${bayrak("pencere")}<h2>Cumhurbaşkanısın!</h2><p>Hile koduyla doğrudan Cumhurbaşkanlığı'na geçtin. Şimdi ülkeyi yönetme zamanı.</p>`);
+}
+
+
+/* ========== BÖLGESEL YATIRIM ========== */
+const BOLGE_YT = {marmara:"Marmara",ege:"Ege",akdeniz:"Akdeniz",ic:"İç Anadolu",karadeniz:"Karadeniz",doguA:"Doğu Anadolu",guneydogu:"Güneydoğu Anadolu"};
+const KALK_ILK = {marmara:72,ege:64,akdeniz:58,ic:55,karadeniz:48,doguA:34,guneydogu:36};
+const kalkBaslat = () => Object.fromEntries(Object.entries(KALK_ILK).map(([k,v])=>[k,Math.round(v+rnd(-4,4))]));
+const YATIRIM = [
+  {id:"sanayi",ad:"Sanayi bölgesi",butce:26,kazanc:9,e:{ekonomi:2},enf:.4,not:"Kalkınma ve ekonomi güçlenir, enflasyon baskısı biraz artar"},
+  {id:"altyapi",ad:"Yol, enerji ve altyapı",butce:20,kazanc:7,e:{ekonomi:1.2,saglik:.6},enf:0,not:"Kalkınma, ekonomi ve sağlık"},
+  {id:"tarim",ad:"Tarım ve kırsal kalkınma",butce:16,kazanc:6,e:{destek:1.2},enf:-.5,not:"Kalkınma ve halk desteği artar, gıda fiyatları rahatlar"}
+];
+function yatirimPenceresi(k){
+  const u=G.ulke; if(!u||!BOLGE_YT[k]) return;
+  modal(`<h2>${BOLGE_YT[k]} yatırımı</h2><p class="mut">Kalkınma düzeyi ${Math.round(u.kalk[k])}. Her yatırım 1 eylem hakkıdır.</p>`,
+    YATIRIM.map(y=>({t:`${y.ad}<small>Bütçeden ${y.butce}. ${y.not}.</small>`,off:u.butce<y.butce||G.enerji<1,f:()=>bolgeYatirim(k,y.id)})).concat({t:"Vazgeç"}));
+}
+function bolgeYatirim(k,id){
+  const u=G.ulke, y=YATIRIM.find(x=>x.id===id);
+  if(!u||!y||!BOLGE_YT[k]||(u.yatSon[k]||0)>G.tur||u.butce<y.butce||!harca()) return;
+  u.butce-=y.butce; u.yatSon[k]=G.tur+2;
+  const once=u.kalk[k]; u.kalk[k]=sinirla(once+y.kazanc*(1-once/130),0,100);
+  if(y.enf) u.eko.enf=sinirla(u.eko.enf+y.enf,3,95);
+  const d=ulkeEtki(y.e);
+  bitir(`${BOLGE_YT[k]}: ${y.ad.toLocaleLowerCase("tr")} yatırımı yapıldı. Kalkınma ${Math.round(once)} → ${Math.round(u.kalk[k])}. ${d}`);
+}
+const bolgeFarki = () => { const v=Object.values(G.ulke.kalk); return Math.max(...v)-Math.min(...v); };
+function bolgeDonemi(){
+  const u=G.ulke; if(!u) return;
+  const y=zorluk().yipranma, v=Object.values(u.kalk), ort=v.reduce((a,b)=>a+b,0)/v.length;
+  for(const k in u.kalk) u.kalk[k]=sinirla(u.kalk[k]-.7*y,0,100);
+  u.ekonomi=sinirla(u.ekonomi+(ort-50)*.012,0,100);
+  const f=bolgeFarki();
+  if(f>45){ u.destek=sinirla(u.destek-(f-45)*.03,0,100); if(Math.random()<.25) log("Bölgeler arası kalkınma farkı tepki topluyor."); }
+}
+function bolgeKarti(){
+  const u=G.ulke, e=G.enerji<1||!!G.bitti, f=Math.round(bolgeFarki());
+  return `<div class="card"><h2>Bölgesel yatırım</h2><p class="mut" style="margin-bottom:8px">Kalkınma düzeyi dönemler içinde geriler. Bölgeler arası fark ${f}${f>45?"; fark büyüdükçe halk desteği düşer":""}.</p>
+    ${Object.entries(BOLGE_YT).map(([k,ad])=>{const v=u.kalk[k], b=(u.yatSon[k]||0)-G.tur;return `<div class="gorev"><div><b>${ad}</b><small>Kalkınma ${Math.round(v)}</small><div class="bar"><i style="width:${v}%${v<30?";background:var(--red)":""}"></i></div></div><button data-yat="${k}" ${e||b>0?"disabled":""}>${b>0?`${b} dönem`:"Yatırım"}</button></div>`;}).join("")}</div>`;
+}
+
+
+/* ========== YALAN VAATLER ========== */
+const YALAN = [
+  {id:"y1",ad:"Herkese ev",puan:5},{id:"y2",ad:"Vergisiz ülke",puan:5.5},{id:"y3",ad:"Sıfır işsizlik",puan:5},
+  {id:"y4",ad:"Tüm borçları sileceğim",puan:5.5},{id:"y5",ad:"Maaşlar iki katına çıkacak",puan:5}
+];
+function yalanVaatSor(hak){
+  const K=G.kamp, L=YALAN.filter(v=>!(K.yalan||[]).some(x=>x.id===v.id));
+  if(!L.length) return vaatSor(hak);
+  modal(`<h2>Yalan vaat</h2><p class="mut">Yerine getirilemeyecek, ama çok oy getiren sözler. Seçildikten sonra yalan ortaya çıkarsa itibarın ve desteğin ağır zarar görür; ne kadar çok yalan, o kadar yüksek risk.</p>`,
+    L.map(v=>({t:`${v.ad}<small>Oy etkisi çok yüksek</small>`,f:()=>{ K.yalan=(K.yalan||[]).concat(v); K.puan+=v.puan; anketKaydet(); kaydet(); ciz(); vaatSor(hak-1); }})).concat({t:"Vazgeç",f:()=>vaatSor(hak)}));
+}
+function yalanKontrol(){
+  const L=G.yalanlar||[], n=L.length;
+  if(!n||G.bitti||G.skandalAktif||G.kamp) return;
+  if(Math.random()>=Math.min(.4,.04+.03*n)) return;
+  G.yalanlar=[];
+  etki({itibar:-(10+5*n)}); icDegis(-6);
+  kitleEtki(Object.fromEntries(Object.keys(KITLE).map(k=>[k,-(4+2*n)])));
+  if(G.ulke) ulkeEtki({destek:-(6+3*n),dis:-1});
+  log(`Yalan vaatlerin ortaya çıktı: ${L.join(", ")}.`);
+  modal(`<h2>Yalan vaatlerin ortaya çıktı</h2><p>Seçim kampanyasında verdiğin şu sözlerin hiçbirinin arkasında plan olmadığı kamuoyuna yansıdı: <b>${L.join(", ")}</b>.</p><p class="mut">İtibar, parti içi güç ve seçmen desteği düştü.</p>`);
+}
+
+/* ========== YANDAŞ MEDYA ========== */
+const MEDYA_AD = ["Yok","Yerel gazete","Bölgesel kanal","Ulusal kanal","Medya grubu","Medya imparatorluğu"];
+const MEDYA_EN_COK = 5;
+const medyaUcret = () => G.ulke?[0,28,45,70,100,140][(G.medya||0)+1]:[40000,150000,500000,1500000,4000000][G.medya||0];
+function medyaAl(){
+  const l=G.medya||0; if(l>=MEDYA_EN_COK||G.bitti) return;
+  const uc=medyaUcret();
+  if(G.ulke?G.ulke.butce<uc:G.para<uc) return;
+  if(!harca()) return;
+  if(G.ulke) G.ulke.butce-=uc; else G.para-=uc;
+  G.medya=l+1;
+  bitir(`Yandaş medya güçlendi: ${MEDYA_AD[G.medya].toLocaleLowerCase("tr")}.`);
+}
+function medyaDonemi(){
+  const l=G.medya||0; if(!l||G.bitti) return;
+  etki({tanin:.5*l}); kitleEtki({genc:-.5*l,memur:-.3*l});
+  const bakim=Math.round(medyaUcret?l*(G.ulke?2:6000):0);
+  if(G.ulke){ const u=G.ulke; u.butce=Math.max(0,u.butce-bakim); u.destek=sinirla(u.destek+.3*l,0,100); u.dis=sinirla(u.dis-.4*l,0,100); u.ekonomi=sinirla(u.ekonomi-.1*l,0,100); }
+  else G.para=Math.max(0,G.para-bakim);
+}
+function medyaKarti(){
+  const l=G.medya||0, e=G.enerji<1||!!G.bitti, dolu=l>=MEDYA_EN_COK, uc=dolu?0:medyaUcret(), yet=dolu?true:(G.ulke?G.ulke.butce<uc:G.para<uc);
+  return `<div class="card"><h2>Yandaş medya</h2><p class="mut" style="margin-bottom:8px">Düzey ${l}/${MEDYA_EN_COK}: ${MEDYA_AD[l].toLocaleLowerCase("tr")}. Kampanyada oy getirir, skandalların etkisini azaltır ve her dönem tanınırlık kazandırır; ama gençler ve memurlar soğur${G.ulke?", dış itibar ve ekonomi güveni zedelenir":""}. Dönemlik bakım gideri vardır.</p>
+    <button data-medya="1" ${e||yet?"disabled":""}>${dolu?"En üst düzey":`Medyayı güçlendir<small>${G.ulke?`Bütçeden ${uc}`:tl(uc)}</small>`}</button></div>`;
 }
 
 /* ========== PENCERELER ========== */
@@ -2920,7 +3175,7 @@ function kampanyaKarti(){
     <div class="poll">%${K.anket.at(-1)[0]}</div>
     <p class="mut" style="margin:4px 0 10px">Tahmini oy oranın. Sandığa ${K.kalan} dönem kaldı.${K.ittifak!==null?` İttifak: ${rakipAdi(rakip(K.ittifak),K.hedef)}.`:""}</p>
     ${anketGrafigi()}
-    ${K.vaat.length?`<div class="checks">${K.vaat.map(v=>`<span class="tag">${v.ad}</span>`).join("")}</div>`:""}
+    ${K.vaat.length||(K.yalan||[]).length?`<div class="checks">${K.vaat.map(v=>`<span class="tag">${v.ad}</span>`).join("")}${(K.yalan||[]).map(v=>`<span class="tag">${v.ad} (yalan)</span>`).join("")}</div>`:""}
     <div class="acts">${kampEylem().map((k,i)=>karo(`data-k="${i}"`,k.ik,k.ad,tl(k.ucret),e||G.para<k.ucret)).join("")}
       ${karo('id="tartisma"',"🎬","TV tartışması",K.tartisma?"Yapıldı":"Bir kez, 3 tur",e||K.tartisma)}
       ${karo('id="ittifak"',"🫱","İttifak kur",K.ittifakDenendi?"Denendi":tl(ittifakUcreti()),e||K.ittifakDenendi||G.para<ittifakUcreti())}
@@ -2952,7 +3207,7 @@ function oyunPaneli(){
   }
   const gd=G.gundem?`<div class="card gundem"><b>${GUNDEM[G.gundem.tip].ik} ${GUNDEM[G.gundem.tip].ad}</b><span>${G.ulke?"Gündemin ilk sırasında":GUNDEM[G.gundem.tip].etki}, ${G.gundem.kalan} dönem daha</span></div>`:"";
   const secimBilgi=`<p class="mut takvim">🗳️ Genel seçim: ${tarihi(G.genel)} (${genelKalan()} dönem sonra)</p>`;
-  if(G.ulke) return `${secimBilgi}${darbeUyarisi()}${davaKarti()}${gd}${G.kamp?kampanyaKarti():""}${ulkeKarti()}${ekonomiKarti()}${arGeOrduKarti()}${tesisKarti()}${kabineKarti()}
+  if(G.ulke) return `${secimBilgi}${darbeUyarisi()}${davaKarti()}${gd}${G.kamp?kampanyaKarti():""}${ulkeKarti()}${ekonomiKarti()}${arGeOrduKarti()}${tesisKarti()}${bolgeKarti()}${kabineKarti()}
     <div class="sect"><h2>Politikalar</h2>${pips()}</div>
     <div class="acts">${POLITIKA.map(p=>karo(`data-p="${p.id}"`,p.ik,p.ad,G.ulke.kullanilan[p.id]?"Bu dönem uygulandı":`${p.butce?`Bütçe ${p.butce>0?"+":""}${maliyet(p)}. `:""}${Object.entries(p.e).map(([k,v])=>`${GOSTERGE[k]||"Destek"} ${v>0?"↑":"↓"}`).join(", ")}`,G.enerji<1||G.ulke.kullanilan[p.id]||G.ulke.butce+maliyet(p)<0)).join("")}</div>
     ${yetkiBolumu()}${kirliBolumu()}`;
@@ -2995,6 +3250,7 @@ function profilPaneli(){
       <p class="mut" style="margin-bottom:12px">${yas()} yaşında, ${MESLEK[G.meslek].ad.toLocaleLowerCase("tr")}. Zorluk: ${zorluk().ad.toLocaleLowerCase("tr")}.</p>
       ${Object.entries(STAT).map(([k,v])=>cubuk(v,G.s[k],Math.floor(G.s[k]),G.s[k])).join("")}</div>
     ${butceKarti()}
+    ${hileKarti()}
     <div class="card">${ilBilgisi(G.il)}</div>
     <div class="card"><h2>Kariyer yolu</h2><ul class="perk">${MAKAM.slice(1).map((m,i)=>`<li><b style="${i<G.sev?"":"background:var(--soft);color:var(--mut)"}">${i<G.sev?"✓":i+1}</b><span>${makamAd(i+1)}</span></li>`).join("")}</ul></div>`;
 }
@@ -3002,7 +3258,8 @@ function profilPaneli(){
 function siyasetPaneli(){
   const e=G.enerji<1||!!G.bitti, bekle=Math.max(0,2-(G.tur-G.sonTeklif));
   return `<div class="sect" style="margin-top:4px"><h2>Eylem hakkın</h2>${pips()}</div>
-  ${G.ulke?disKarti()+dagilimKarti():""}
+  ${medyaKarti()}
+  ${G.ulke?disKarti()+girisimKarti()+dagilimKarti():""}
   <div class="card"><h2>Seçmen kitleleri</h2><p class="mut" style="margin-bottom:6px">Kitle desteği seçimlerde oyunu artırır ya da düşürür. Buluşma 1 eylem hakkıdır.</p>
     ${Object.entries(KITLE).map(([k,[ik,ad]])=>`<div class="gorev"><div><b>${ik} ${ad}</b><small>Destek ${Math.round(G.kitle[k])}</small><div class="bar"><i style="width:${G.kitle[k]}%"></i></div></div><button data-bul="${k}" ${e?"disabled":""}>Buluş</button></div>`).join("")}</div>
   <div class="card"><h2>Siyasi duruşun</h2>
@@ -3059,14 +3316,14 @@ function ciz(){
   const bagla=(oz,f)=>document.querySelectorAll(`[data-${oz}]`).forEach(b=>b.onclick=()=>f(b.dataset[oz]));
   bagla("a",eylem); bagla("tempo",tempoSec); bagla("mu",muhalefetYap); bagla("bk",bakanSec); bagla("sv",savun); bagla("y",yetkiKullan); bagla("ys",yolsuzlukSor); bagla("k",i=>kampanyaYap(+i)); bagla("g",gorevYap); bagla("v",i=>vaatYap(+i)); bagla("e",ekipDegistir); bagla("p",politika);
   bagla("dis",disPenceresi);
-  bagla("bolge",bolgeAc); bagla("og",ortakGonul); bagla("ob",ortakBozSor); bagla("ayar",ayarDegistir); bagla("dagilim",dagilimDegistir); bagla("tesis",tesisKur);
+  bagla("bolge",bolgeAc); bagla("og",ortakGonul); bagla("ob",ortakBozSor); bagla("ayar",ayarDegistir); bagla("dagilim",dagilimDegistir); bagla("tesis",tesisKur); bagla("girisim",disGirisim); bagla("medya",medyaAl); bagla("yat",yatirimPenceresi);
   bagla("bul",bulusma); bagla("du",durusSec); bagla("ic",parti_ici); bagla("tk",teklifSun);
   bagla("s",k=>{sekme=k;ciz();scrollTo(0,0);});
   bagla("hm",k=>{haritaModu=k;ciz();});
   document.querySelectorAll(".game [data-il]").forEach(g=>g.onclick=()=>{seciliIl=g.dataset.il;ciz();});
   const ata=(id,f,olay="onclick")=>{ if($(id)) $(id)[olay]=f; };
   ata("aday",adayOl); ata("tartisma",tartisma); ata("ittifak",ittifak); ata("arastir",arastir);
-  ata("partiBtn",partiSec); ata("kurBtn",partiKurPenceresi); ata("menuBtn",baslangic); ata("next",donemBitir); ata("tekrar",olustur);
+  ata("hileBtn",hileUygula); ata("partiBtn",partiSec); ata("kurBtn",partiKurPenceresi); ata("menuBtn",baslangic); ata("next",donemBitir); ata("tekrar",olustur);
   ata("eskiYetki",()=>{eskiYetkiler=!eskiYetkiler;ciz();}); ata("karanlik",()=>{karanlikAcik=!karanlikAcik;ciz();}); ata("iade",iadeEt); ata("ortbas",ortbas);
   ata("ziyaret",()=>ilZiyareti(seciliIl||G.il));
   ata("ilceAc",ilceAc); ata("ortakSec",ortakSec); ata("imza",imzaTopla); ata("bagimsiz",bagimsizAday); ata("borclan",borclan); ata("borcOde",borcOde); ata("argeYatirim",argeYatirim); ata("orduGuclendir",orduGuclendir);
