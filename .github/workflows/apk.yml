@@ -17,7 +17,27 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
-      - run: gradle assembleRelease --no-daemon
+      - name: Kalıcı imza anahtarı
+        id: anahtar
+        uses: actions/cache@v4
+        with:
+          path: anahtar
+          key: siyaset-anahtar-v1
+      - name: Anahtarı hazırla
+        env: { KEYSTORE_B64: "${{ secrets.KEYSTORE_B64 }}", KEYSTORE_PASS_S: "${{ secrets.KEYSTORE_PASS }}" }
+        run: |
+          mkdir -p anahtar
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > anahtar/siyaset.jks
+            echo "$KEYSTORE_PASS_S" > anahtar/sifre
+          elif [ ! -f anahtar/siyaset.jks ]; then
+            openssl rand -hex 16 > anahtar/sifre
+            keytool -genkeypair -keystore anahtar/siyaset.jks -storepass "$(cat anahtar/sifre)" -keypass "$(cat anahtar/sifre)" -alias siyaset -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Siyaset Yolu"
+          fi
+      - name: Derle
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/anahtar/siyaset.jks
+        run: KEYSTORE_PASS="$(cat anahtar/sifre)" gradle assembleRelease --no-daemon
       - run: cp app/build/outputs/apk/release/app-release.apk Siyaset-Yolu.apk
       - name: Sürüm olarak yayınla
         env:
