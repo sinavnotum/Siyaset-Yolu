@@ -526,7 +526,7 @@ function kaydet(){ try{localStorage.setItem(KAYIT,JSON.stringify(G))}catch(e){} 
 function yukle(){ try{const k=JSON.parse(localStorage.getItem(KAYIT)); return k&&k.s?tamamla(k):null}catch(e){return null} }
 /* Eski sürüm kayıtlarına yeni alanları ekler */
 function tamamla(k){
-  const v={zorluk:"normal",ekip:{},gorevler:{},vaatler:[],ziyaret:{},gundem:null,sonGundem:0,hizmet:0,ozelParti:null,ulke:null,bitti:null,tohum:Math.floor(Math.random()*1e6),yorgunluk:0,tempo:"normal",usta:{},buDonem:{},is:0,kidem:0,borc:0,yetki:{},leke:0,kirli:0,skandal:0,skandalAktif:0,orgut:{},ortak:{},kurultay:null,kurultayTur:0,imza:0,sonKartlar:[],sonUlkeKartlari:[],sonDis:[],hak:HAK_EN_COK,hakZaman:0};
+  const v={zorluk:"normal",ekip:{},gorevler:{},vaatler:[],ziyaret:{},gundem:null,sonGundem:0,hizmet:0,ozelParti:null,ulke:null,bitti:null,tohum:Math.floor(Math.random()*1e6),yorgunluk:0,tempo:"normal",usta:{},buDonem:{},is:0,kidem:0,borc:0,yetki:{},leke:0,kirli:0,skandal:0,skandalAktif:0,orgut:{},ortak:{},kurultay:null,kurultayTur:0,imza:0,sonKartlar:[],sonUlkeKartlari:[],sonDis:[]};
   for(const a in v) if(k[a]===undefined) k[a]=v[a];
   if(k.alan===undefined) k.alan="teskilat";
   /* Eski sürümlerin kurgusal partileri kaldırıldı: parti verisi yenilenir, oyuncu yeni partisini kendi seçer */
@@ -915,9 +915,7 @@ function donemBitir(){
   if(G.skandalAktif) return skandalPenceresi();
   if(G.kurultay) return kurultayPenceresi();
   if(G.kamp&&G.kamp.kalan<=0) return sandik();
-  hakGuncelle();
-  if(G.hak<1) return bildir(`Yeni dönem hakkı ${hakDakika()} dakika sonra.`);
-  G.hak--; G.tur++; G.enerji=ENERJI; if(G.bekle>0) G.bekle--;
+  G.tur++; G.enerji=ENERJI; if(G.bekle>0) G.bekle--;
   bedenDonemi();
   butceDonemi();
   orgutDonemi();
@@ -2684,36 +2682,8 @@ function darbeUyarisi(){
   return `<div class="card karanlik"><h2>Yönetim krizi</h2>${cubuk("Darbe riski",0,`${Math.round(u.kriz)} / 100`,u.kriz)}<p class="mut">${L.length?`Sorunlar: ${L.join(", ")}.`:"Gidişat düzeliyor; risk azalacak."}</p></div>`;
 }
 
-/* ========== DÖNEM HAKKI: yükseliş günlere yayılır ========== */
-const HAK_EN_COK = 12, HAK_SURE = 30*60*1000;
-function hakGuncelle(){
-  const simdi=Date.now();
-  /* Saat geriye alınırsa sayaç yeniden başlar */
-  if(!G.hakZaman||simdi<G.hakZaman) G.hakZaman=simdi;
-  if(G.hak>=HAK_EN_COK){ G.hakZaman=simdi; return; }
-  const n=Math.floor((simdi-G.hakZaman)/HAK_SURE);
-  if(n<1) return;
-  G.hak=Math.min(HAK_EN_COK,G.hak+n);
-  G.hakZaman=G.hak>=HAK_EN_COK?simdi:G.hakZaman+n*HAK_SURE;
-}
-const hakDakika = () => Math.max(1,Math.ceil((G.hakZaman+HAK_SURE-Date.now())/60000));
-/* Bekleyen seçim, kurultay veya skandal dönem hakkı istemez */
-const bekleyenIs = () => !!(G.skandalAktif||G.kurultay||(G.kamp&&G.kamp.kalan<=0));
 function donemDugmesi(){
-  hakGuncelle();
-  const bos=G.hak<1&&!bekleyenIs();
-  return `<button class="btn-ink" id="next" ${bos?"disabled":""}>${bos?`Yeni dönem ${hakDakika()} dk sonra`:"Dönemi bitir"}<small>${G.enerji?`${G.enerji} eylem hakkı`:"Eylem hakkı yok"} | dönem hakkı ${G.hak}/${HAK_EN_COK}${G.hak<HAK_EN_COK&&!bos?`, +1: ${hakDakika()} dk`:""}</small></button>`;
-}
-function hakYenile(){
-  const b=G&&!G.bitti&&$("next"); if(!b) return;
-  const d=document.createElement("div"); d.innerHTML=donemDugmesi();
-  b.innerHTML=d.firstChild.innerHTML; b.disabled=d.firstChild.disabled;
-}
-let hakSayaci=null;
-function hakSayaciniBaslat(){
-  if(hakSayaci||typeof setInterval!=="function") return;
-  hakSayaci=setInterval(hakYenile,15000);
-  if(document.addEventListener) document.addEventListener("visibilitychange",()=>{ if(!document.hidden) hakYenile(); });
+  return `<button class="btn-ink" id="next">Dönemi bitir<small>${G.enerji?`${G.enerji} eylem hakkı`:"Eylem hakkı yok"}</small></button>`;
 }
 /* Eski kayıtlardaki Cumhurbaşkanlığına yeni alanları ekler */
 function disTamamla(u){
@@ -2890,7 +2860,7 @@ function hileUygula(){
   const k=($("hileKod")?.value||"").trim().toUpperCase();
   if(G.ulke||G.bitti) return;
   if(k!==HILE_KOD) return bildir("Kod yanlış.");
-  G.kamp=null; G.sev=7; G.kidem=0; G.bekle=1; G.gorevler={}; G.kazandi=true; G.iktidar=G.parti; G.imza=0; G.hak=HAK_EN_COK; G.enerji=ENERJI;
+  G.kamp=null; G.sev=7; G.kidem=0; G.bekle=1; G.gorevler={}; G.kazandi=true; G.iktidar=G.parti; G.imza=0; G.enerji=ENERJI;
   ulkeBaslat(60,[]);
   log("🏆 Hile koduyla Cumhurbaşkanı oldun.");
   kaydet(); ciz();
@@ -3314,7 +3284,6 @@ if(typeof addEventListener==="function") addEventListener("beforeinstallprompt",
 /* ========== ANA MENÜ VE KARAKTER ========== */
 function baslangic(){
   const kayit=yukle();
-  hakSayaciniBaslat();
   $("toast").classList.add("hidden");
   $("app").innerHTML=`
   <main class="menu">
@@ -3351,7 +3320,6 @@ function baslangic(){
     <p><b>Liderlik:</b> Genel Başkanken kurultayda delege desteğini koru; Meclis ittifakı kurarak çoğunluğu ara.</p>
     <p><b>Bağımsız yol:</b> Milletvekilliğinden itibaren imza toplayıp partisiz Cumhurbaşkanı adayı olabilirsin.</p>
     <p><b>Ekonomi:</b> Cumhurbaşkanıyken vergi, faiz ve harcama ayarlarıyla enflasyon ve işsizliği yönet.</p>
-    <p><b>Dönem hakkı:</b> en fazla ${HAK_EN_COK} dönem birikir ve her ${HAK_SURE/60000} dakikada bir yenilenir. Cumhurbaşkanlığına yükselmek birkaç gün sürer.</p>
     <p><b>Dış işleri:</b> Cumhurbaşkanıyken Siyaset sekmesinden ülkelerle ilişkileri yönet.</p>
     <p><b>Darbe:</b> ülke uzun süre çok kötü yönetilirse ordu yönetime el koyar ve oyun biter. Uyarıları dikkate al.</p>
     <p><b>Zirve:</b> Cumhurbaşkanı olunca ülkeyi yönet ve ikinci dönem için yarış.</p>`);
