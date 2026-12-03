@@ -31,6 +31,11 @@ button small{display:block;color:var(--mut);font-size:12.5px;font-weight:400;mar
 .hidden{display:none!important}
 .banner{display:block;width:100%;aspect-ratio:3/2;max-height:210px;object-fit:cover;object-position:35% center;border-radius:20px;margin-bottom:12px;background:var(--red)}
 .pencere{display:block;width:84px;height:56px;border-radius:9px;margin:0 auto 14px}
+.mansetler{display:grid;gap:8px;margin:12px 0}
+.manset{border:1px solid var(--line);border-top:4px double var(--ink);border-radius:8px;padding:10px;font-family:Georgia,serif;text-align:left}
+.manset span{display:block;font-size:11px;letter-spacing:.08em;color:var(--mut)}
+.manset b{display:block;font-size:17px;line-height:1.25}
+.manset small{display:block;color:var(--mut)}
 .card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:12px;box-shadow:0 1px 2px rgba(21,28,48,.07)}
 
 /* ana menü */
@@ -526,7 +531,7 @@ function kaydet(){ try{localStorage.setItem(KAYIT,JSON.stringify(G))}catch(e){} 
 function yukle(){ try{const k=JSON.parse(localStorage.getItem(KAYIT)); return k&&k.s?tamamla(k):null}catch(e){return null} }
 /* Eski sürüm kayıtlarına yeni alanları ekler */
 function tamamla(k){
-  const v={zorluk:"normal",ekip:{},gorevler:{},vaatler:[],ziyaret:{},gundem:null,sonGundem:0,hizmet:0,ozelParti:null,ulke:null,bitti:null,tohum:Math.floor(Math.random()*1e6),yorgunluk:0,tempo:"normal",usta:{},buDonem:{},is:0,kidem:0,borc:0,yetki:{},leke:0,kirli:0,skandal:0,skandalAktif:0,orgut:{},ortak:{},kurultay:null,kurultayTur:0,imza:0,sonKartlar:[],sonUlkeKartlari:[],sonDis:[]};
+  const v={zorluk:"normal",ekip:{},gorevler:{},vaatler:[],ziyaret:{},gundem:null,sonGundem:0,hizmet:0,ozelParti:null,ulke:null,bitti:null,tohum:Math.floor(Math.random()*1e6),yorgunluk:0,tempo:"normal",usta:{},buDonem:{},is:0,kidem:0,borc:0,yetki:{},leke:0,kirli:0,skandal:0,skandalAktif:0,orgut:{},ortak:{},kurultay:null,kurultayTur:0,imza:0,sonKartlar:[],sonUlkeKartlari:[],sonDis:[],mansetler:[],sonRakipOlay:0};
   for(const a in v) if(k[a]===undefined) k[a]=v[a];
   if(k.alan===undefined) k.alan="teskilat";
   /* Eski sürümlerin kurgusal partileri kaldırıldı: parti verisi yenilenir, oyuncu yeni partisini kendi seçer */
@@ -646,7 +651,7 @@ function vaatSureleri(){
     const d=etki({itibar:-12,teskilat:-4});
     G.rakipler.forEach(r=>r.guc=Math.min(10,r.guc+.5));
     log(`Tutulmayan vaat: ${v.ad}`);
-    modal(`<h2>Tutulmayan vaat</h2><p>"${v.ad}" sözünü zamanında yerine getiremedin. Rakiplerin bunu her yerde anlatıyor.</p><p class="mut">${d}</p>`);
+    modal(`<h2>Tutulmayan vaat</h2><p>"${v.ad}" sözünü zamanında yerine getiremedin. Rakiplerin bunu her yerde anlatıyor.</p><p class="mut">${d}</p>${manset("vaat",{konu:v.ad})}`);
   });
   G.vaatler=G.vaatler.filter(v=>v.son>G.tur);
 }
@@ -788,16 +793,16 @@ function tartismaTur(n,toplam){
   const r=rakip(G.kamp.aday[0]), t=TIP[r.tip], biliniyor=r.bilinen||G.ekip.danisman;
   const konu=(G.kamp.hedef>=6?["Ekonomi","Eğitim","Dış politika"]:["Ulaşım","Geçim sıkıntısı","Şehrin geleceği"])[n];
   const stat={veri:"bilgi",duygu:"hitabet",acik:"itibar"};
-  modal(`<h2>Televizyon tartışması</h2><p>Tur ${n+1} / 3: <b>${konu}</b>. Karşında ${r.ad}.</p><p class="mut">${biliniyor?`Zayıf yanı: ${t.zm.toLocaleLowerCase("tr")}.`:"Rakibi araştırırsan zayıf yanını öğrenirsin."}</p>`,
+  modal(`<h2>Televizyon tartışması</h2><p>Tur ${n+1} / 3: <b>${konu}</b>. Karşında ${r.ad}.</p>${nabiz(toplam)}<p class="mut">${biliniyor?`Zayıf yanı: ${t.zm.toLocaleLowerCase("tr")}.`:"Rakibi araştırırsan zayıf yanını öğrenirsin."}</p>`,
     Object.entries(TAKTIK).map(([k,v])=>({t:`${v}<small>${STAT[stat[k]]} gücüne bağlı${k==="acik"?", ters tepebilir":""}${biliniyor&&t.zayif===k?", rakibin zayıf noktası":""}</small>`,f:()=>{
       const iyi=G.s[stat[k]]+(t.zayif===k?25:0)+rnd(0,60)-r.guc*1.5>(k==="acik"?90:80);
       const d=iyi?3:(k==="acik"?-3:-1.5);
-      if(k==="acik") r.iliski-=10;
+      if(k==="acik") ani(r,"Tartışmada açığına yüklendin",-10);
       if(!iyi&&k==="acik") etki({itibar:-3});
       toplam+=d; G.kamp.puan=Math.max(0,G.kamp.puan+d);
-      modal(`<h2>${iyi?"Salondan alkış":"Pek olmadı"}</h2><p>${iyi?"Bu turu sen aldın.":`${r.ad} bu turda öne geçti.`}</p>`,[{t:n<2?"Sıradaki tur":"Tartışmayı bitir",f:()=>{
+      modal(`<h2>${iyi?"Salondan alkış":"Pek olmadı"}</h2><p>${iyi?"Bu turu sen aldın.":`${r.ad} bu turda öne geçti.`}</p>`,[{t:n<2?"Sıradaki tur":"Son soru",f:()=>{
         if(n<2) return tartismaTur(n+1,toplam);
-        etki({tanin:4,hitabet:2}); anketKaydet(); bitir(`TV tartışması: ${toplam>0?"galip çıktın":"zayıf kaldın"}.`);
+        tartismaSon(toplam);
       }}]);
     }})));
 }
@@ -810,8 +815,8 @@ function ittifak(){
       if(!harca()) return;
       G.kamp.ittifakDenendi=true;
       const evet=Math.random()<ittifakSansi(r);
-      if(evet){ kasadanOde(ittifakUcreti()); G.kamp.ittifak=id; G.kamp.puan+=5; r.iliski+=25; }
-      else r.iliski-=5;
+      if(evet){ kasadanOde(ittifakUcreti()); G.kamp.ittifak=id; G.kamp.puan+=5; ani(r,"Seninle ittifak yaptı",25); }
+      else ani(r,"İttifak teklifini reddetti",-5);
       anketKaydet(); bitir(evet?`${r.ad} ile ittifak kurdun.`:`${r.ad} ittifak teklifini reddetti.`);
     }}}).concat({t:"Vazgeç"}));
 }
@@ -820,8 +825,8 @@ function rakipSaldirisi(){
   const sonra=(m,p,e)=>{ G.kamp.puan=Math.max(0,G.kamp.puan+p); const d=e?etki(e):""; anketKaydet(); log(m); kaydet(); ciz(); modal(`<h2>Sonuç</h2><p>${m}</p>${d?`<p class="mut">${d}</p>`:""}`); };
   modal(`<h2>${r.ad} saldırıya geçti</h2><p>${r.sen?"“Geçen seferin rövanşı” diyen rakibin":"Rakibin"} seni ${G.vaatler.length?"yarım kalan vaatlerin":"deneyimsizliğin"} üzerinden eleştiriyor.</p>`,[
     {t:"Belgelerle yanıtla<small>Siyasi bilgiye bağlı</small>",f:()=>G.s.bilgi+rnd(0,50)>65?sonra("Yanıtın ikna edici oldu.",3,{itibar:2}):sonra("Yanıtın zayıf kaldı.",-3)},
-    {t:"Sert karşılık ver<small>Oy getirir, itibar ve ilişki zedelenir</small>",f:()=>{r.iliski-=20;sonra("Sert çıkışın tabanını heyecanlandırdı.",2.5,{itibar:-4});}},
-    {t:"Nazik kal ve işine bak<small>Biraz oy kaybı, ilişkiler korunur</small>",f:()=>{r.iliski+=8;sonra("Seviyeli tavrın not edildi.",-2,{itibar:2});}}]);
+    {t:"Sert karşılık ver<small>Oy getirir, itibar ve ilişki zedelenir</small>",f:()=>{ani(r,"Saldırısına sert karşılık verdin",-20);sonra("Sert çıkışın tabanını heyecanlandırdı.",2.5,{itibar:-4});}},
+    {t:"Nazik kal ve işine bak<small>Biraz oy kaybı, ilişkiler korunur</small>",f:()=>{ani(r,"Saldırısına nezaketle karşılık verdin",8);sonra("Seviyeli tavrın not edildi.",-2,{itibar:2});}}]);
 }
 
 function tablo(L){ return L.map(x=>`<div class="vote ${x.ben?"me":""}"><div><span>${esc(x.ad)}${x.ben?" (sen)":""}</span><b>%${x.oy.toFixed(1).replace(".",",")}</b></div><div class="bar"><i style="width:${x.oy}%"></i></div></div>`).join(""); }
@@ -854,8 +859,8 @@ function sonuc(kazan,L,not){
     const oy=ilOylari(benim), rakibim=(L[0].ben?L[1]:L[0]);
     secimGecesi("Cumhurbaşkanlığı seçim gecesi",TUM_ILLER.map(il=>({il,oy:{ben:oy[il],o:100-oy[il]},renk:oy[il]>=50?"#c50a16":"#3b4668"})),{ben:{ad:G.ad,renk:"#c50a16"},o:{ad:`${rakibim.ad} ve diğerleri`,renk:"#3b4668"}});
   }
-  if(kazan){ ana.sen++; ana.guc=Math.min(10,ana.guc+1.5); ana.iliski-=10; }
-  else { const g=rakip((L[0].ben?L[1]:L[0]).id)||ana; g.o++; g.guc=Math.min(10,g.guc+1); }
+  if(kazan){ ana.sen++; ana.guc=Math.min(10,ana.guc+1.5); ani(ana,`${ad} yarışında onu yendin`,-10); }
+  else { const g=rakip((L[0].ben?L[1]:L[0]).id)||ana; g.o++; g.guc=Math.min(10,g.guc+1); ani(g,`${ad} yarışında seni yendi`); }
   G.kamp=null;
   icDegis(kazan?10:-6);
   let son="";
@@ -875,9 +880,10 @@ function sonuc(kazan,L,not){
     G.bekle=h===7?12:6; if(h===7) muhalefeteGec(PARTI[ana.parti]?ana.parti:null,false); etki({bilgi:5,tanin:3}); log(`${ad} seçimini kaybettin.`); son="Tecrübe kazandın. Eksiklerini gider ve yeniden dene.";
   }
   if(kazan) G.yalanlar=(G.yalanlar||[]).concat((K.yalan||[]).map(v=>v.ad));
+  const haber=manset(kazan?"zafer":"yenilgi",{makam:ad,rakip:ana.ad});
   kaydet(); ciz();
   if(hileAcik) skandal();
-  modal(`${kazan?bayrak("pencere"):""}<h2>${kazan?"Kazandın!":"Seçimi kaybettin"}</h2>${not?`<p class="mut">${not}</p>`:""}${tablo(L)}${harita}<p style="margin-top:12px">${son}</p>`);
+  modal(`${kazan?bayrak("pencere"):""}<h2>${kazan?"Kazandın!":"Seçimi kaybettin"}</h2>${not?`<p class="mut">${not}</p>`:""}${tablo(L)}${harita}<p style="margin-top:12px">${son}</p>${haber}`);
 }
 
 /* ========== HARİTA HESAPLARI ========== */
@@ -935,6 +941,7 @@ function donemBitir(){
   if(!G.bitti) genelDonemi();
   if(!G.bitti) yargiDonemi();
   if(!G.bitti) ortakDonemi();
+  if(!G.bitti) rakipDonemi();
   if(G.bitti){ kaydet(); ciz(); return; }
   if(dosyaSizdiMi()){ if(G.kamp&&G.kamp.kalan>0) G.kamp.kalan--; skandal(); return; }
   if(G.kamp){
@@ -1309,7 +1316,7 @@ function skandalPenceresi(){
     {t:`Hukuk ve iletişim ekibi tut<small>${tl(u)}, dava açılma ihtimali %${yuz(r.hukuk)}</small>`,off:G.para<u,f:()=>skandalSonuc("hukuk")},
     G.ulke?{t:"İstifa et<small>Siyasi hayatın sona erer</small>",f:()=>skandalSonuc("istifa")}
       :{t:`İtiraf et, iade et, görevden çekil<small>${S>=85?"Dosya çok ağır: yine de dava açılır":"Makamını kaybedersin ama dava açılmaz"}</small>`,f:()=>skandalSonuc("itiraf")}];
-  modal(`<h2>📰 Son dakika</h2><p><b>${esc(G.ad)} hakkında yolsuzluk iddiası!</b> Belgeler bütün kanallarda.</p><p class="mut">Dosyanın ağırlığı ${S}/100. İtibarın ve desteğin ağır darbe aldı.</p>`,L);
+  modal(`<h2>📰 Son dakika</h2><p><b>${esc(G.ad)} hakkında yolsuzluk iddiası!</b> Belgeler bütün kanallarda.</p><p class="mut">Dosyanın ağırlığı ${S}/100. İtibarın ve desteğin ağır darbe aldı.</p>${manset("skandal")}`,L);
 }
 function skandalSonuc(secim_){
   const S=G.skandalAktif; if(!S) return;
@@ -3281,6 +3288,79 @@ function bildir(m){
 let kurulumIstegi=null;
 if(typeof addEventListener==="function") addEventListener("beforeinstallprompt",o=>{ o.preventDefault(); kurulumIstegi=o; if(document.querySelector(".menu")) baslangic(); });
 
+/* ========== GAZETE MANŞETLERİ (gazeteler kurgudur) ========== */
+const GAZETE = ["Pusula Postası","Terazi Haber"];
+const MANSET = {
+  zafer:[["{ad} sandıktan zaferle çıktı","Halk {makam} için kararını verdi"],["{ad} kazandı, gözler vaatlerde","Seçmen bekliyor: sözler tutulacak mı?"]],
+  yenilgi:[["{ad} pes etmiyor","“Bu yolun sonu değil” mesajı"],["{ad} için sandık şoku","{rakip} yarışı önde bitirdi"]],
+  tvIyi:[["{ad} ekranda fark attı","Tartışma gecesine damga vurdu"],["{rakip} zorlandı","Eleştirmenlere göre {ad} için asıl sınav sahada"]],
+  tvKotu:[["{ad} soğukkanlılığını korudu","Destekçileri: asıl cevap sandıkta"],["{ad} ekranda bocaladı","{rakip} geceyi önde kapattı"]],
+  vaat:[["{ad}: “Gecikme var, vazgeçmek yok”","Proje takvimi yeniden ele alınacak"],["Söz uçtu: “{konu}” nerede?","{ad} verdiği vaadi tutmadı"]],
+  skandal:[["{ad}: “İddialar asılsız”","Yakın çevresi operasyondan söz ediyor"],["{ad} hakkında ağır iddialar","Belgeler gündeme bomba gibi düştü"]]
+};
+/* Aynı olayı iki gazete farklı anlatır; HTML döndürür, arşive de yazar */
+function manset(tip,d={}){
+  const doldur=m=>m.replace(/\{(\w+)\}/g,(_,k)=>k==="ad"?G.ad:(d[k]||""));
+  const L=MANSET[tip].map((m,i)=>({g:GAZETE[i],b:doldur(m[0]),a:doldur(m[1])}));
+  G.mansetler=[{t:`${yil()} ${ceyrek()}`,L}].concat(G.mansetler||[]).slice(0,10);
+  return mansetHtml(L);
+}
+const mansetHtml = L => `<div class="mansetler">${L.map(x=>`<div class="manset"><span>${x.g}</span><b>${esc(x.b)}</b><small>${esc(x.a)}</small></div>`).join("")}</div>`;
+const mansetKarti = () => (G.mansetler||[]).length?`<div class="card"><h2>Manşetler</h2><p class="mut">Gazeteler kurgudur.</p>${G.mansetler.map(m=>`<small class="mut">${esc(m.t)}</small>${mansetHtml(m.L)}`).join("")}</div>`:"";
+
+/* ========== RAKİP HAFIZASI ========== */
+function ani(r,metin,fark=0){
+  if(!r) return;
+  r.iliski=sinirla(r.iliski+fark,-100,100);
+  r.ani=[`${yil()}: ${metin}`].concat(r.ani||[]).slice(0,4);
+}
+/* Seçim aralarında eski rakipler dost ya da düşman olarak geri döner */
+function rakipDonemi(){
+  if(G.kamp||G.tur-(G.sonRakipOlay||0)<6||Math.random()>=.35) return;
+  const L=G.rakipler.filter(r=>(r.ani||[]).length&&Math.abs(r.iliski)>=15);
+  if(!L.length) return;
+  const r=sec(L); G.sonRakipOlay=G.tur;
+  const gecmis=`<p class="mut">Hatırladığı: ${esc(r.ani[0])}</p>`;
+  const sonra=(m,e,fark,not)=>{ const d=e?etki(e):""; ani(r,not,fark); log(m); kaydet(); ciz(); modal(`<h2>${r.ad}</h2><p>${m}</p>${d?`<p class="mut">${d}</p>`:""}`); };
+  if(r.iliski<0) return modal(`<h2>${r.ad} unutmadı</h2><p>Eski rakibin televizyonlarda senin aleyhine konuşuyor.</p>${gecmis}`,[
+    {t:"Belgelerle yanıtla<small>Siyasi bilgiye bağlı</small>",f:()=>G.s.bilgi+rnd(0,50)>65?sonra("İddialarını tek tek çürüttün.",{itibar:3,tanin:2},-5,"İddialarını çürüttün"):sonra("Yanıtın ikna etmedi.",{itibar:-5},0,"Tartışmada üste çıktı")},
+    {t:"Arayıp barış teklif et<small>İlişki düzelir, tabanın hoşlanmaz</small>",f:()=>sonra("Uzun bir görüşmenin ardından sular duruldu.",{teskilat:-2},30,"Barış elini uzattın")},
+    {t:"Duymazdan gel<small>İtibar kaybı</small>",f:()=>sonra("Suskunluğun yorumlara yol açtı.",{itibar:-4},0,"Sözlerine yanıt vermedin")}]);
+  if(Math.random()<.5) return modal(`<h2>${r.ad} destek öneriyor</h2><p>“Kendi ekibimi senin için sahaya çıkarabilirim.”</p>${gecmis}`,[
+    {t:"Memnuniyetle kabul et",cls:"btn-red",f:()=>sonra("Destek sahada hissedildi.",{teskilat:5,tanin:3},8,"Desteğini kabul ettin")},
+    {t:"Kibarca geri çevir",f:()=>sonra("Kendi yolunda yürümeyi seçtin.",{itibar:2},-8,"Desteğini geri çevirdin")}]);
+  modal(`<h2>${r.ad} bir iyilik istiyor</h2><p>“Bir yakınıma iş bulmanda yardımını bekliyorum.”</p>${gecmis}`,[
+    {t:"Araya gir<small>Dostluk güçlenir, dosya riski artar</small>",f:()=>{ G.leke=Math.min(100,G.leke+8); sonra("İş halloldu; bunu not eden başkaları da olabilir.",{teskilat:4},15,"Yakınına iş buldun"); }},
+    {t:"Reddet<small>İtibar artar, kırılır</small>",f:()=>sonra("Kayırmacılığa kapıyı kapattın.",{itibar:4},-25,"İyilik isteğini reddettin")}]);
+}
+
+/* ========== TV TARTIŞMASI: sürpriz soru ve manşet ========== */
+const nabiz = toplam => { const x=Math.round(sinirla(50+toplam*3,15,85)); return `<div class="req"><div><span>İzleyici nabzı (sen)</span><b>%${x}</b></div><div class="bar"><i style="width:${x}%"></i></div></div>`; };
+/* Sunucunun son sorusu oyuncunun geçmişinden gelir; acik=true ise inkâr risklidir */
+function surprizSoru(r){
+  const K=G.kamp;
+  if((K.yalan||[]).length) return {s:`“${K.yalan[0].ad}” vaadinizin kaynağı nedir?`,acik:true};
+  if(G.leke>=10) return {s:"Hakkınızda dolaşan usulsüzlük iddialarına ne diyorsunuz?",acik:true};
+  if(G.vaatler.length) return {s:`“${G.vaatler[0].ad}” sözünüz neden hâlâ tamamlanmadı?`,acik:true};
+  if((r.ani||[]).length&&r.iliski<0) return {s:`${r.ad} ile aranızdaki gerginlik hizmeti engellemeyecek mi?`,acik:false};
+  return {s:"Sizi rakibinizden ayıran tek şey nedir?",acik:false};
+}
+function tartismaSon(toplam){
+  const r=rakip(G.kamp.aday[0]), q=surprizSoru(r);
+  const bit=(puan,m,e,fark)=>{
+    toplam+=puan; G.kamp.puan=Math.max(0,G.kamp.puan+puan);
+    if(e) etki(e); etki({tanin:4,hitabet:2});
+    ani(r,toplam>0?"TV tartışmasında onu geçtin":"TV tartışmasında seni geçti",fark);
+    const haber=manset(toplam>0?"tvIyi":"tvKotu",{rakip:r.ad});
+    anketKaydet(); bitir(`TV tartışması: ${toplam>0?"galip çıktın":"zayıf kaldın"}.`);
+    modal(`<h2>Yayın bitti</h2><p>${m}</p>${nabiz(toplam)}${haber}`);
+  };
+  modal(`<h2>Sürpriz soru</h2><p>Sunucu: <b>${esc(q.s)}</b></p>${nabiz(toplam)}`,[
+    {t:"Açık yüreklilikle yanıtla<small>Güvenli, itibar kazandırır</small>",f:()=>bit(q.acik?-.5:1.5,"Samimi yanıtın not edildi.",{itibar:3},0)},
+    {t:q.acik?"İnkâr et<small>Hitabete bağlı, tutmazsa ağır</small>":"İddialı konuş<small>Hitabete bağlı</small>",f:()=>G.s.hitabet+rnd(0,60)>(q.acik?90:75)?bit(3,"Salonu ikna ettin.",null,0):bit(q.acik?-5:-2,"Yanıtın inandırıcı bulunmadı.",q.acik?{itibar:-6}:null,0)},
+    {t:"Topu rakibe at<small>Bilgiye bağlı, ilişki bozulur</small>",f:()=>G.s.bilgi+rnd(0,60)>85?bit(3.5,`${r.ad} hazırlıksız yakalandı.`,null,-20):bit(-3,"Kaçamak yaptığın düşünüldü.",{itibar:-2},-10)}]);
+}
+
 /* ========== ANA MENÜ VE KARAKTER ========== */
 function baslangic(){
   const kayit=yukle();
@@ -3443,7 +3523,7 @@ function kampanyaKarti(){
     ${anketGrafigi()}
     ${K.vaat.length||(K.yalan||[]).length?`<div class="checks">${K.vaat.map(v=>`<span class="tag">${v.ad}</span>`).join("")}${(K.yalan||[]).map(v=>`<span class="tag">${v.ad} (yalan)</span>`).join("")}</div>`:""}
     <div class="acts">${kampEylem().map((k,i)=>karo(`data-k="${i}"`,k.ik,k.ad,tl(k.ucret),e||kasa()<k.ucret)).join("")}
-      ${karo('id="tartisma"',"🎬","TV tartışması",K.tartisma?"Yapıldı":"Bir kez, 3 tur",e||K.tartisma)}
+      ${karo('id="tartisma"',"🎬","TV tartışması",K.tartisma?"Yapıldı":"Bir kez, 3 tur + son soru",e||K.tartisma)}
       ${karo('id="ittifak"',"🫱","İttifak kur",K.ittifakDenendi?"Denendi":tl(ittifakUcreti()),e||K.ittifakDenendi||kasa()<ittifakUcreti())}
       ${karo('id="secHile"',"🕶️","Seçim hileleri",(K.hileler||[]).length?`${(K.hileler||[]).length} yapıldı`:"Riskli",e)}
       ${karo('id="arastir"',"🔎","Rakibi araştır",r.bilinen||G.ekip.danisman?TIP[r.tip].zm:tl(arastirmaUcreti()),e||r.bilinen||G.ekip.danisman||kasa()<arastirmaUcreti())}
@@ -3508,9 +3588,9 @@ function kadroPaneli(){
     ${sirali.map(id=>{const q=bilgiParti(id);return `<div class="req"><div><span><i class="renk" style="background:${q.renk}"></i>${esc(q.kisa)}, ${q.ideoloji}</span><b>%${ondalik(G.partiOy[id])}</b></div><div class="bar"><i style="width:${Math.min(100,G.partiOy[id]*2)}%;background:${q.renk}"></i></div><small class="mut">Mecliste ${G.meclis[id]||0} sandalye</small></div>`}).join("")}
     <p class="mut">Oy oranları ve sandalyeler oyunun ürettiği kurgusal değerlerdir; gerçek anket veya seçim sonucu değildir. Hesap ittifaksız, ülke geneli ve %${BARAJ} barajlıdır.</p></div>
   <div class="card"><h2>Ekibin</h2>${Object.entries(EKIP).map(([k,e])=>`<div class="gorev"><div><b>${e.ik} ${e.ad}</b><small>${e.not}</small><small>İşe alım ${tl(e.maas*3)}, dönemlik maaş ${tl(e.maas)}</small></div><button data-e="${k}" class="${G.ekip[k]?"":"btn-ink"}" ${G.bitti||(!G.ekip[k]&&kasa()<e.maas*3)?"disabled":""}>${G.ekip[k]?"Çıkar":"İşe al"}</button></div>`).join("")}</div>
-  <div class="card"><h2>Rakipler</h2><p class="mut" style="margin-bottom:8px">Sahnede ${G.rakipler.length} siyasetçi var. Burada karşılaştıkların ve şu anki rakiplerin görünür.</p>${G.rakipler.filter(r=>r.sen+r.o||(G.kamp&&G.kamp.aday.includes(r.id))).sort((a,b)=>(G.kamp&&G.kamp.aday.includes(b.id)?1:0)-(G.kamp&&G.kamp.aday.includes(a.id)?1:0)||(b.sen+b.o)-(a.sen+a.o)||b.guc-a.guc).slice(0,12).map(r=>{
+  <div class="card"><h2>Rakipler</h2><p class="mut" style="margin-bottom:8px">Sahnede ${G.rakipler.length} siyasetçi var. Burada karşılaştıkların ve şu anki rakiplerin görünür.</p>${G.rakipler.filter(r=>r.sen+r.o||(r.ani||[]).length||(G.kamp&&G.kamp.aday.includes(r.id))).sort((a,b)=>(G.kamp&&G.kamp.aday.includes(b.id)?1:0)-(G.kamp&&G.kamp.aday.includes(a.id)?1:0)||(b.sen+b.o)-(a.sen+a.o)||b.guc-a.guc).slice(0,12).map(r=>{
     const t=TIP[r.tip], b=r.bilinen||G.ekip.danisman, il=r.iliski<=-20?"Husumetli":r.iliski>=20?"Dostane":"Mesafeli";
-    return `<div class="rakip"><div><b>${r.ad}</b><span class="tag">${il}</span></div><small><i class="renk" style="background:${PARTI[r.parti].renk}"></i>${PARTI[r.parti].ad}</small><small>${t.ad}: ${t.guclu.toLocaleLowerCase("tr")}. ${b?`Zayıf yanı: ${t.zm.toLocaleLowerCase("tr")}.`:"Zayıf yanı bilinmiyor."}</small><small>Güç ${Math.round(r.guc)}/10. ${r.sen+r.o?`Sana karşı ${r.o} galibiyet, ${r.sen} yenilgi.`:"Henüz kozlarınızı paylaşmadınız."}</small></div>`}).join("")}</div>`;
+    return `<div class="rakip"><div><b>${r.ad}</b><span class="tag">${il}</span></div><small><i class="renk" style="background:${PARTI[r.parti].renk}"></i>${PARTI[r.parti].ad}</small><small>${t.ad}: ${t.guclu.toLocaleLowerCase("tr")}. ${b?`Zayıf yanı: ${t.zm.toLocaleLowerCase("tr")}.`:"Zayıf yanı bilinmiyor."}</small><small>Güç ${Math.round(r.guc)}/10. ${r.sen+r.o?`Sana karşı ${r.o} galibiyet, ${r.sen} yenilgi.`:"Henüz kozlarınızı paylaşmadınız."}</small>${(r.ani||[]).map(a=>`<small class="mut">• ${esc(a)}</small>`).join("")}</div>`}).join("")}</div>`;
 }
 function profilPaneli(){
   return `<div class="card"><h2>Profil</h2>
@@ -3538,7 +3618,7 @@ function siyasetPaneli(){
   <div class="card"><h2>Meclis</h2>${meclisAcik()?`<p class="mut">${bekle?`Yeni teklif için ${bekle} dönem bekle.`:"Bir teklif seç, gruplarla görüş ve oylamaya sun."}</p>
     ${TEKLIF.map(t=>`<div class="gorev"><div><b>${t.ad}</b><small>${Object.keys(t.k).map(x=>KITLE[x][1]).join(" ve ")} için</small></div>${G.teklifler[t.id]?'<span class="tag ok">Yasalaştı</span>':`<button data-tk="${t.id}" ${e||bekle?"disabled":""}>Sun</button>`}</div>`).join("")}`:'<p class="mut">Kanun teklifi vermek için en az Milletvekili olmalısın.</p>'}</div>`;
 }
-const gunlukPaneli = () => `<div class="card log"><h2>Günlük</h2>${G.log.map(x=>{const i=x.indexOf(": ");return `<div><span>${esc(x.slice(0,i))}</span>${esc(x.slice(i+2))}</div>`}).join("")}</div>`;
+const gunlukPaneli = () => mansetKarti()+`<div class="card log"><h2>Günlük</h2>${G.log.map(x=>{const i=x.indexOf(": ");return `<div><span>${esc(x.slice(0,i))}</span>${esc(x.slice(i+2))}</div>`}).join("")}</div>`;
 const SEKMELER = {oyun:["🎯","Oyun",oyunPaneli],siyaset:["🏛️","Siyaset",siyasetPaneli],harita:["🗺️","Harita",haritaPaneli],kadro:["👥","Kadro",kadroPaneli],profil:["👤","Profil",profilPaneli],gunluk:["📰","Günlük",gunlukPaneli]};
 
 function partiSec(){
