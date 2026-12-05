@@ -3605,7 +3605,7 @@ function senaryoBaslat(k,z,parti){
   modal(`<h2>${SENARYO[k].ad}</h2><p>${SENARYO[k].not}</p>`);
 }
 
-/* ========== MÜZİK VE SESLER (hepsi kodla üretilir, kayıt dosyası yoktur) ========== */
+/* ========== MÜZİK VE SESLER (fon müziği muzik.mp3, efektler kodla üretilir) ========== */
 const SES_KAYIT="siyasetSes";
 let ses={muzik:true,efekt:true,seviye:.5};
 try{ Object.assign(ses,JSON.parse(localStorage.getItem(SES_KAYIT))||{}); }catch(e){}
@@ -3638,10 +3638,21 @@ function fonCal(){
     fonAdim++; fonSira+=ADIM;
   }
 }
+/* Fon müziği: muzik.mp3 dosyası döngüyle çalar; dosya yüklenemezse kodla üretilen ezgi devreye girer */
+let muzikDosya=null, muzikHata=false;
+function muzikNesne(){
+  if(!muzikDosya){ muzikDosya=new Audio("muzik.mp3"); muzikDosya.loop=true; muzikDosya.preload="auto";
+    muzikDosya.onerror=()=>{ muzikHata=true; fonAyarla(); }; }
+  muzikDosya.volume=ses.seviye; return muzikDosya;
+}
 function fonAyarla(){
   const calsin=ses.muzik&&AC&&!document.hidden;
-  if(calsin&&!fonZaman){ fonSira=AC.currentTime+.1; fonZaman=setInterval(fonCal,250); fonCal(); }
-  if(!calsin&&fonZaman){ clearInterval(fonZaman); fonZaman=null; }
+  const dosya=calsin&&!muzikHata;
+  if(dosya){ const m=muzikNesne(); if(m.paused){ const p=m.play(); if(p&&p.catch) p.catch(()=>{}); } }
+  else if(muzikDosya&&!muzikDosya.paused) muzikDosya.pause();
+  const kod=calsin&&muzikHata;
+  if(kod&&!fonZaman){ fonSira=AC.currentTime+.1; fonZaman=setInterval(fonCal,250); fonCal(); }
+  if(!kod&&fonZaman){ clearInterval(fonZaman); fonZaman=null; }
 }
 /* [nota, başlangıç, süre, güç, dalga] */
 const EFEKT={
@@ -3664,7 +3675,7 @@ function sesPenceresi(){
     [{t:"Tamam"}],()=>{
       const sakla=()=>{ try{localStorage.setItem(SES_KAYIT,JSON.stringify(ses))}catch(e){} };
       for(const [k,a] of [["muzik","Müzik"],["efekt","Efektler"]]) $("ses_"+k).onclick=()=>{ ses[k]=!ses[k]; $("ses_"+k).textContent=`${a}: ${ses[k]?"Açık":"Kapalı"}`; sakla(); if(sesHazir()) fonAyarla(); };
-      $("sesSeviye").oninput=o=>{ ses.seviye=Number(o.target.value); if(anaSes) anaSes.gain.value=ses.seviye; sakla(); };
+      $("sesSeviye").oninput=o=>{ ses.seviye=Number(o.target.value); if(anaSes) anaSes.gain.value=ses.seviye; if(muzikDosya) muzikDosya.volume=ses.seviye; sakla(); };
     });
 }
 /* Tarayıcılar sesi ancak ilk dokunuştan sonra başlatır */
