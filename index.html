@@ -236,7 +236,14 @@ const MESLEK = {
   ogretmen:{ad:"Öğretmen",not:"Bilgili ve saygın",diploma:true,para:30000,maas:45000,s:{bilgi:18,itibar:18,hitabet:12}},
   avukat:{ad:"Avukat",not:"Güçlü hitabet, iyi gelir",diploma:true,para:50000,maas:70000,s:{bilgi:16,hitabet:20,itibar:8}},
   esnaf:{ad:"Esnaf",not:"Mahalle seni tanır; diploman yok",diploma:false,para:80000,maas:60000,s:{tanin:15,itibar:15,teskilat:6}},
-  muhendis:{ad:"Mühendis",not:"Yüksek gelir",diploma:true,para:70000,maas:80000,s:{bilgi:14,itibar:12,hitabet:6}}
+  muhendis:{ad:"Mühendis",not:"Yüksek gelir",diploma:true,para:70000,maas:80000,s:{bilgi:14,itibar:12,hitabet:6}},
+  doktor:{ad:"Doktor",not:"Çok saygın, yüksek gelir",diploma:true,para:60000,maas:90000,s:{itibar:20,bilgi:18,tanin:6}},
+  akademisyen:{ad:"Akademisyen",not:"En yüksek bilgi, teşkilatı yok",diploma:true,para:30000,maas:55000,s:{bilgi:26,hitabet:14,itibar:10}},
+  gazeteci:{ad:"Gazeteci",not:"Tanınır ve ağzı laf yapar",diploma:true,para:25000,maas:45000,s:{tanin:18,hitabet:18,bilgi:10}},
+  memur:{ad:"Memur",not:"Devleti bilir, dengeli",diploma:true,para:35000,maas:48000,s:{bilgi:16,itibar:14,teskilat:5}},
+  isci:{ad:"İşçi",not:"Güçlü teşkilatçı, az birikim",diploma:false,para:12000,maas:40000,s:{teskilat:16,itibar:12,hitabet:10}},
+  ciftci:{ad:"Çiftçi",not:"Köyünde güvenilir; diploman yok",diploma:false,para:40000,maas:42000,s:{itibar:20,teskilat:9,tanin:8}},
+  isinsani:{ad:"İş insanı",not:"Çok para, güven kazanman gerek",diploma:true,para:250000,maas:110000,s:{tanin:12,itibar:4,bilgi:10,hitabet:10}}
 };
 /* Parti adları gerçektir; açıklamalar her parti için aynı ölçütle (siyasi çizgi ve öne çıkan başlıklar) kısaca yazıldı.
    oy: oyunun başlangıç değeridir, anket veya seçim sonucu değildir. */
@@ -1024,7 +1031,14 @@ const MESLEK_RUTBE = {
   ogretmen:["Aday öğretmen","Öğretmen","Uzman öğretmen","Başöğretmen"],
   avukat:["Stajyerlikten yeni çıkmış avukat","Avukat","Kıdemli avukat","Büro ortağı"],
   esnaf:["Küçük dükkân sahibi","Esnaf","Tanınan esnaf","İşletme sahibi"],
-  muhendis:["Mühendis","Kıdemli mühendis","Proje şefi","Müdür"]
+  muhendis:["Mühendis","Kıdemli mühendis","Proje şefi","Müdür"],
+  doktor:["Pratisyen hekim","Uzman doktor","Kıdemli uzman","Başhekim"],
+  akademisyen:["Araştırma görevlisi","Doktor öğretim üyesi","Doçent","Profesör"],
+  gazeteci:["Muhabir","Editör","Köşe yazarı","Yayın yönetmeni"],
+  memur:["Aday memur","Memur","Şef","Müdür"],
+  isci:["Çırak","Usta","Sendika temsilcisi","Ustabaşı"],
+  ciftci:["Genç çiftçi","Çiftçi","Kooperatif üyesi","Kooperatif başkanı"],
+  isinsani:["Girişimci","Şirket sahibi","Yatırımcı","Holding patronu"]
 };
 const IS_ESIK=[0,10,24,45], IS_CARPAN=[1,1.25,1.55,1.9];
 const TEMSIL=[0,18000,30000,105000,190000,260000,320000,520000]; /* makamın dönemlik temsil gideri */
