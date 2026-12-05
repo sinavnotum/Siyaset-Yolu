@@ -474,7 +474,7 @@ const SINIR = {"Adana":["M556.1 281.8L555.6 287.7L557.8 293.0L554.7 299.8L547.0 
 
 /* ========== DURUM VE YARDIMCILAR ========== */
 let G = null, sekme = "oyun", seciliIl = null;
-let secim = {ad:"",il:"Ankara",yas:31,meslek:"ogretmen",zorluk:"normal"};
+let secim = {ad:"",cins:"erkek",il:"Ankara",yas:31,meslek:"ogretmen",zorluk:"normal"};
 const $ = id => document.getElementById(id);
 const rnd = (a,b) => a + Math.random()*(b-a);
 const sinirla = (x,a,b) => Math.max(a,Math.min(b,x));
@@ -611,7 +611,7 @@ const rakipAdi = (r,h) => h>1&&h!==6 ? `${r.ad} (${PARTI[r.parti].kisa})` : r.ad
 /* ========== YENİ OYUN ========== */
 function yeniOyun(){
   const m=MESLEK[secim.meslek], ad=(secim.ad||"").trim()||"Deniz Yıldırım";
-  G=tamamla({ad,il:secim.il,yas0:secim.yas,meslek:secim.meslek,zorluk:secim.zorluk,tur:0,sev:0,parti:null,
+  G=tamamla({ad,cins:secim.cins,il:secim.il,yas0:secim.yas,meslek:secim.meslek,zorluk:secim.zorluk,tur:0,sev:0,parti:null,
      para:m.para,diploma:m.diploma,ders:0,enerji:ENERJI,kamp:null,bekle:0,gorulen:[],log:[],kazandi:false,
      s:Object.assign({tanin:5,itibar:10,hitabet:10,bilgi:8,teskilat:0},m.s),rakipler:rakipUret(ad)});
   kuyrukTemizle(); seciliIl=null; sekme="oyun";
@@ -835,6 +835,7 @@ function tablo(L){ return L.map(x=>`<div class="vote ${x.ben?"me":""}"><div><spa
 function sandik(){
   const K=G.kamp, benim=sinirla(tahmin()+K.sapma+rnd(-3,3),3,75);
   const L=[{ad:G.ad,oy:benim,ben:true},...paylar(benim)].sort((a,b)=>b.oy-a.oy);
+  cal("secim");
   if(K.hedef===7){
     if(L[0].oy>50) return sonuc(L[0].ben,L,"İlk turda kesin sonuç");
     if(!L[0].ben&&!L[1].ben) return sonuc(false,L,"İkinci tura kalamadın");
@@ -882,6 +883,7 @@ function sonuc(kazan,L,not){
     G.bekle=h===7?12:6; if(h===7) muhalefeteGec(PARTI[ana.parti]?ana.parti:null,false); etki({bilgi:5,tanin:3}); log(`${ad} seçimini kaybettin.`); son="Tecrübe kazandın. Eksiklerini gider ve yeniden dene.";
   }
   if(kazan) G.yalanlar=(G.yalanlar||[]).concat((K.yalan||[]).map(v=>v.ad));
+  setTimeout(()=>cal(kazan?"zafer":"yenilgi"),1600);
   const haber=manset(kazan?"zafer":"yenilgi",{makam:ad,rakip:ana.ad});
   kaydet(); ciz();
   if(hileAcik) skandal();
@@ -1301,6 +1303,7 @@ function ortbas(){
 /* Dosya basına düşer: ağır darbe, ardından savunma seçimi */
 function skandal(){
   if(G.skandalAktif||G.bitti) return;
+  cal("skandal");
   const S=Math.round(sinirla(G.leke+15,25,100)*(1-.09*(G.medya||0)));
   G.skandalAktif=S; G.skandal++;
   etki({itibar:-(18+S*.45)}); icDegis(-(12+S/3));
@@ -3421,14 +3424,15 @@ const HOBI = {
   okuma:{ad:"Okuma",ik:"📚",not:"Bilgi artar, biraz dinlendirir",saglik:2,yor:8,e:{bilgi:2}},
   balik:{ad:"Balık tutma",ik:"🎣",not:"Çok dinlendirir",saglik:4,yor:22}
 };
-const ESLER = ["Derya","Umut","Özgür","Evren","Ekin","Yağmur","Güneş","Toprak"];
+const ESLER = {kadin:["Mehmet","Emre","Kerem","Burak","Onur","Serkan"],erkek:["Elif","Zeynep","Selin","Merve","Ceren","Aslı"],
+  belirsiz:["Derya","Umut","Özgür","Evren","Ekin","Yağmur","Güneş","Toprak"]}; /* eski kayıtlarda cinsiyet yok */
 const dugunUcreti = buyuk => Math.round((buyuk?400000:80000)*zorluk().maliyet);
 const haneGideri = () => Math.round(((G.aile.es?12000:0)+(G.aile.cocuk||[]).filter(c=>G.tur-c.tur<88).length*9000)*zorluk().gider);
 const ozPencere = (b,m,d) => { kaydet(); ciz(); modal(`<h2>${b}</h2><p>${m}</p>${d?`<p class="mut">${d}</p>`:""}`); };
 function tanis(){
   const A=oz();
   if(A.es||A.iliski||!harca(1,0)) return;
-  const adlar=ESLER.filter(a=>!G.ad.startsWith(a)).sort(()=>Math.random()-.5), meslekler=Object.keys(ES_MESLEK).sort(()=>Math.random()-.5);
+  const adlar=ESLER[G.cins||"belirsiz"].filter(a=>!G.ad.startsWith(a)).sort(()=>Math.random()-.5), meslekler=Object.keys(ES_MESLEK).sort(()=>Math.random()-.5);
   modal(`<h2>Yeni insanlar</h2><p>Bir davette iki kişiyle uzun uzun sohbet ettin.</p>`,
     [0,1].map(i=>({t:`${adlar[i]}, ${ES_MESLEK[meslekler[i]].ad}<small>${ES_MESLEK[meslekler[i]].not}</small>`,f:()=>{ A.iliski={ad:adlar[i],m:meslekler[i],yakinlik:1}; log(`${adlar[i]} ile görüşmeye başladın.`); kaydet(); ciz(); }})).concat({t:"Şimdilik kimse",f:()=>{ kaydet(); ciz(); }}));
   kaydet(); ciz();
@@ -3442,7 +3446,7 @@ function evlen(buyuk){
   const A=oz(), I=A.iliski, u=dugunUcreti(buyuk);
   if(!I||I.yakinlik<4||G.para<u||!harca(1,0)) return;
   G.para-=u; A.es={ad:I.ad,m:I.m,tur:G.tur}; A.iliski=null; A.sonCocuk=G.tur; huzurDegis(25);
-  const d=etki(buyuk?{tanin:6,teskilat:3}:{itibar:5}); log(`${A.es.ad} ile evlendin.`);
+  const d=etki(buyuk?{tanin:6,teskilat:3}:{itibar:5}); log(`${A.es.ad} ile evlendin.`); cal("mutlu");
   ozPencere("Evlendiniz",`${A.es.ad} ile ${buyuk?"herkesin konuştuğu bir düğün yaptınız":"sade bir törenle hayatınızı birleştirdiniz"}.`,d);
 }
 function hobiSec(k){ const A=oz(); A.hobi=k; kaydet(); ciz(); }
@@ -3478,7 +3482,7 @@ function ozelDonemi(){
   if(A.es&&A.cocuk.length<2&&G.tur-A.sonCocuk>=6&&A.huzur>=45&&yas()<=45&&!G.kamp&&Math.random()<.2){
     A.sonCocuk=G.tur;
     modal(`<h2>Aileyi büyütmek</h2><p>${A.es.ad} çocuk sahibi olmayı konuşmak istiyor.</p>`,[
-      {t:"Evet<small>Hane gideri artar</small>",f:()=>{ const ad=sec(["Ada","Çınar","Duru","Aras","Defne","Deniz"].filter(a=>a!==A.es.ad&&!A.cocuk.some(c=>c.ad===a))); A.cocuk.push({ad,tur:G.tur}); huzurDegis(20); const d=etki({itibar:2}); log(`${ad} aranıza katıldı.`); ozPencere("Hoş geldin",`${ad} aranıza katıldı.`,d); }},
+      {t:"Evet<small>Hane gideri artar</small>",f:()=>{ const ad=sec(["Ada","Çınar","Duru","Aras","Defne","Deniz"].filter(a=>a!==A.es.ad&&!A.cocuk.some(c=>c.ad===a))); A.cocuk.push({ad,tur:G.tur}); huzurDegis(20); const d=etki({itibar:2}); log(`${ad} aranıza katıldı.`); cal("mutlu"); ozPencere("Hoş geldin",`${ad} aranıza katıldı.`,d); }},
       {t:"Şimdi değil",f:()=>{ huzurDegis(-6); kaydet(); ciz(); }}]);
     return true;
   }
@@ -3587,6 +3591,76 @@ function senaryoBaslat(k,z,parti){
   modal(`<h2>${SENARYO[k].ad}</h2><p>${SENARYO[k].not}</p>`);
 }
 
+/* ========== MÜZİK VE SESLER (hepsi kodla üretilir, kayıt dosyası yoktur) ========== */
+const SES_KAYIT="siyasetSes";
+let ses={muzik:true,efekt:true,seviye:.5};
+try{ Object.assign(ses,JSON.parse(localStorage.getItem(SES_KAYIT))||{}); }catch(e){}
+let AC=null, anaSes=null, fonZaman=null, fonAdim=0, fonSira=0;
+function sesHazir(){
+  if(!AC){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return false;
+    AC=new C(); anaSes=AC.createGain(); anaSes.gain.value=ses.seviye; anaSes.connect(AC.destination); }
+  if(AC.state==="suspended") AC.resume();
+  return true;
+}
+function nota(midi,zaman,sure,guc=.2,tip="triangle"){
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=tip; o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  g.gain.setValueAtTime(0,zaman); g.gain.linearRampToValueAtTime(guc,zaman+.012); g.gain.exponentialRampToValueAtTime(.001,zaman+sure);
+  o.connect(g); g.connect(anaSes); o.start(zaman); o.stop(zaman+sure+.05);
+}
+/* Özgün, Anadolu esintili ezgi: la üzerinde saz tınısı ve dem sesi. null = es */
+const EZGI=[
+  [69,null,72,74,76,null,74,72, 74,null,72,70,69,null,null,null],
+  [76,null,77,76,74,null,72,74, 76,null,74,72,74,null,null,null],
+  [69,72,74,null,76,77,79,null, 77,76,74,72,74,null,72,null],
+  [72,null,70,69,70,null,72,70, 69,null,null,null,null,null,null,null]];
+const ADIM=.3;
+function fonCal(){
+  while(fonSira<AC.currentTime+.8){
+    const i=fonAdim%16, n=EZGI[Math.floor(fonAdim/16)%EZGI.length][i];
+    if(n!=null){ nota(n,fonSira,.7,.11); nota(n+12,fonSira+.01,.25,.025); }
+    if(i%8===0){ nota(45,fonSira,2.4,.09,"sine"); nota(52,fonSira,2.4,.05,"sine"); }
+    if(i%4===2) nota(57,fonSira,.12,.04);
+    fonAdim++; fonSira+=ADIM;
+  }
+}
+function fonAyarla(){
+  const calsin=ses.muzik&&AC&&!document.hidden;
+  if(calsin&&!fonZaman){ fonSira=AC.currentTime+.1; fonZaman=setInterval(fonCal,250); fonCal(); }
+  if(!calsin&&fonZaman){ clearInterval(fonZaman); fonZaman=null; }
+}
+/* [nota, başlangıç, süre, güç, dalga] */
+const EFEKT={
+  tik:[[88,0,.05,.05]],
+  secim:[[45,0,.2,.2],[45,.25,.2,.2],[45,.5,.15,.2],[45,.65,.15,.2],[52,.8,.7,.2]],
+  zafer:[[69,0,.2,.2],[73,.15,.2,.2],[76,.3,.2,.2],[81,.45,.9,.25],[76,.45,.9,.12]],
+  yenilgi:[[69,0,.4,.2],[65,.3,.4,.2],[62,.6,.5,.2],[57,.95,1.2,.2]],
+  skandal:[[82,0,.15,.12,"square"],[76,.18,.15,.12,"square"],[82,.36,.15,.12,"square"],[76,.54,.35,.12,"square"]],
+  mutlu:[[72,0,.3,.15],[76,.18,.3,.15],[79,.36,.3,.15],[84,.54,.8,.18]]
+};
+function cal(ad){
+  if(!ses.efekt||!sesHazir()) return;
+  const t=AC.currentTime+.02;
+  EFEKT[ad].forEach(([m,b,s,g,tip])=>nota(m,t+b,s,g,tip));
+}
+function sesPenceresi(){
+  const dugme=(k,a)=>`<button class="wide" id="ses_${k}">${a}: ${ses[k]?"Açık":"Kapalı"}</button>`;
+  modal(`<h2>Ses ayarları</h2>${dugme("muzik","Müzik")}${dugme("efekt","Efektler")}
+    <label for="sesSeviye">Ses seviyesi</label><input type="range" id="sesSeviye" min="0" max="1" step="0.05" value="${ses.seviye}" style="width:100%">`,
+    [{t:"Tamam"}],()=>{
+      const sakla=()=>{ try{localStorage.setItem(SES_KAYIT,JSON.stringify(ses))}catch(e){} };
+      for(const [k,a] of [["muzik","Müzik"],["efekt","Efektler"]]) $("ses_"+k).onclick=()=>{ ses[k]=!ses[k]; $("ses_"+k).textContent=`${a}: ${ses[k]?"Açık":"Kapalı"}`; sakla(); if(sesHazir()) fonAyarla(); };
+      $("sesSeviye").oninput=o=>{ ses.seviye=Number(o.target.value); if(anaSes) anaSes.gain.value=ses.seviye; sakla(); };
+    });
+}
+/* Tarayıcılar sesi ancak ilk dokunuştan sonra başlatır */
+document.addEventListener("click",o=>{
+  if(!(ses.muzik||ses.efekt)||!sesHazir()) return;
+  fonAyarla();
+  if(o.target.closest&&o.target.closest("button")) cal("tik");
+},true);
+document.addEventListener("visibilitychange",()=>{ if(!AC) return; if(document.hidden) AC.suspend(); else AC.resume(); fonAyarla(); });
+
 /* ========== ANA MENÜ VE KARAKTER ========== */
 function baslangic(){
   const kayit=yukle();
@@ -3603,6 +3677,7 @@ function baslangic(){
       <button id="senaryo">Senaryolar</button>
       ${kayit?'<button id="yedekAl">Kaydı yedekle</button>':""}
       <button id="yedekYukle">Yedekten yükle</button>
+      <button id="sesAyar">Ses ayarları</button>
       <button id="nasil">Nasıl oynanır?</button>
       ${kurulumIstegi?'<button id="kur">Uygulamayı yükle</button>':""}
       <p class="mut">Parti adları gerçektir. Oy oranları, sandalyeler, adaylar ve olaylar kurgudur. Oyunun hiçbir partiyle bağlantısı yoktur.</p>
@@ -3610,6 +3685,7 @@ function baslangic(){
   </main>`;
   if(kayit) $("devam").onclick=()=>{G=kayit;sekme="oyun";seciliIl=null;kuyrukTemizle();ciz();scrollTo(0,0);if(G.skandalAktif)skandalPenceresi();else if(G.kurultay)kurultayPenceresi();else if(G.kamp&&G.kamp.kalan<=0)sandik();};
   $("yeni").onclick=olustur;
+  $("sesAyar").onclick=sesPenceresi;
   $("senaryo").onclick=senaryoSec; $("yedekYukle").onclick=yedekYukle; if($("yedekAl")) $("yedekAl").onclick=yedekAl;
   if(kurulumIstegi&&$("kur")) $("kur").onclick=()=>{ kurulumIstegi.prompt(); kurulumIstegi=null; $("kur").remove(); };
   $("nasil").onclick=()=>modal(`<h2>Nasıl oynanır?</h2>
@@ -3645,6 +3721,8 @@ function olustur(){
     ${bayrak("banner")}
     <div class="card">
       <label for="ad">Ad soyad</label><input id="ad" maxlength="30" autocomplete="off" placeholder="Örn. Deniz Yıldırım" value="${esc(secim.ad)}">
+      <span class="label">Cinsiyet</span>
+      <div class="two">${[["kadin","Kadın"],["erkek","Erkek"]].map(([k,a])=>`<button data-c="${k}" class="${secim.cins===k?"sel":""}">${a}</button>`).join("")}</div>
       <span class="label">Yaş</span>
       <div class="chips">${[25,28,31,34,37].map(y=>`<button data-y="${y}" class="${y===secim.yas?"sel":""}">${y}</button>`).join("")}</div>
       <span class="label">Meslek</span>
@@ -3667,7 +3745,7 @@ function olustur(){
     secim[anahtar]=cevir(b.dataset[oz]);
     document.querySelectorAll(`[data-${oz}]`).forEach(x=>x.classList.toggle("sel",x===b));
   });
-  grup("y","yas",Number); grup("m","meslek",String); grup("z","zorluk",String);
+  grup("c","cins",String); grup("y","yas",Number); grup("m","meslek",String); grup("z","zorluk",String);
   $("geri").onclick=baslangic;
   $("basla").onclick=()=>{
     if(yukle()) modal("<h2>Yeni oyun başlasın mı?</h2><p>Kayıtlı oyunun silinecek.</p>",[{t:"Yeni oyuna başla",cls:"btn-red",f:yeniOyun},{t:"Vazgeç"}]);
@@ -3827,7 +3905,7 @@ function kadroPaneli(){
 }
 function profilPaneli(){
   return `<div class="card"><h2>Profil</h2>
-      <p class="mut" style="margin-bottom:12px">${yas()} yaşında, ${MESLEK[G.meslek].ad.toLocaleLowerCase("tr")}. Zorluk: ${zorluk().ad.toLocaleLowerCase("tr")}.</p>
+      <p class="mut" style="margin-bottom:12px">${yas()} yaşında${G.cins?`, ${G.cins==="kadin"?"kadın":"erkek"}`:""}, ${MESLEK[G.meslek].ad.toLocaleLowerCase("tr")}. Zorluk: ${zorluk().ad.toLocaleLowerCase("tr")}.</p>
       ${Object.entries(STAT).map(([k,v])=>cubuk(v,G.s[k],Math.floor(G.s[k]),G.s[k])).join("")}</div>
     ${butceKarti()}
     ${aileKarti()}
