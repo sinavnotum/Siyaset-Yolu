@@ -3638,16 +3638,27 @@ function fonCal(){
     fonAdim++; fonSira+=ADIM;
   }
 }
-/* Fon müziği: muzik.mp3 dosyası döngüyle çalar; dosya yüklenemezse kodla üretilen ezgi devreye girer */
-let muzikDosya=null, muzikHata=false;
+/* Fon müziği: muzik.mp3 ilk girişte bir kez indirilip cihazda saklanır (Cache API); sonraki açılışlarda internetsiz çalar.
+   İndirme bitene kadar sessiz kalınır; dosya alınamazsa kodla üretilen ezgi devreye girer. */
+let muzikDosya=null, muzikHata=false, muzikUrl=null, muzikYukleniyor=false;
+async function muzikYukle(){
+  if(muzikUrl||muzikYukleniyor||muzikHata) return; muzikYukleniyor=true;
+  try{
+    let y=null, c=null;
+    try{ if(window.caches){ c=await caches.open("siyaset-muzik-v1"); y=await c.match("muzik.mp3"); } }catch(e){}
+    if(!y){ y=await fetch("muzik.mp3"); if(!y.ok) throw 0; if(c){ try{ await c.put("muzik.mp3",y.clone()); }catch(e){} } }
+    muzikUrl=URL.createObjectURL(await y.blob());
+  }catch(e){ muzikHata=true; }
+  muzikYukleniyor=false; fonAyarla();
+}
 function muzikNesne(){
-  if(!muzikDosya){ muzikDosya=new Audio("muzik.mp3"); muzikDosya.loop=true; muzikDosya.preload="auto";
-    muzikDosya.onerror=()=>{ muzikHata=true; fonAyarla(); }; }
+  if(!muzikDosya){ muzikDosya=new Audio(muzikUrl); muzikDosya.loop=true; muzikDosya.onerror=()=>{ muzikHata=true; fonAyarla(); }; }
   muzikDosya.volume=ses.seviye; return muzikDosya;
 }
 function fonAyarla(){
   const calsin=ses.muzik&&AC&&!document.hidden;
-  const dosya=calsin&&!muzikHata;
+  if(calsin&&!muzikUrl&&!muzikHata) muzikYukle();
+  const dosya=calsin&&!muzikHata&&muzikUrl;
   if(dosya){ const m=muzikNesne(); if(m.paused){ const p=m.play(); if(p&&p.catch) p.catch(()=>{}); } }
   else if(muzikDosya&&!muzikDosya.paused) muzikDosya.pause();
   const kod=calsin&&muzikHata;
