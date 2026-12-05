@@ -1040,6 +1040,7 @@ function butce(){
   if(G.sev) giderler.push(["Temsil ve ofis gideri",Math.round(TEMSIL[G.sev]*(G.sev<=5&&G.sev!==4?sehir().masraf:1)*zorluk().gider)]);
   if(G.parti&&G.sev>=2) giderler.push(["Partiye aylık katkı",Math.round(makamMaasi()*.1)]);
   if(orgutGideri()) giderler.push([`İlçe teşkilatı gideri (${orgutIlce()} ilçe)`,orgutGideri()]);
+  if(haneGideri()) giderler.push(["Hane gideri",haneGideri()]);
   const ekip=Object.keys(G.ekip).reduce((a,k)=>a+EKIP[k].maas,0);
   const top=L=>L.reduce((a,x)=>a+x[1],0);
   const gelirT=top(gelirler), giderT=top(giderler);
@@ -3378,7 +3379,8 @@ function aileTatil(){
   G.para-=tatilUcreti(); G.aile.tatil=G.tur+4; huzurDegis(28); G.yorgunluk=Math.max(0,G.yorgunluk-30); bitir("Aile tatili herkese iyi geldi.");
 }
 function aileDonemi(){
-  const A=G.aile;
+  const A=oz();
+  if(ozelDonemi()) return;
   huzurDegis(-(1.5+G.sev*.4+(G.kamp?2:0))*zorluk().yipranma);
   if(A.huzur<30){ G.yorgunluk=Math.min(100,G.yorgunluk+8); log("Evdeki gerginlik seni yoruyor."); }
   if(A.huzur<15&&Math.random()<.2){ const d=etki({itibar:-5}); return modal(`<h2>Özel hayatın gündemde</h2><p>Evdeki sorunlar basına yansıdı.</p><p class="mut">${d}</p>`); }
@@ -3404,6 +3406,97 @@ function aileKarti(){
     <p class="mut">Yükseldikçe ve kampanyada evden uzaklaşırsın. Huzur 30'un altına inerse yorgunluk artar.</p>
     <div class="two" style="margin-top:10px"><button id="aileVakit" ${e?"disabled":""}>Evde vakit geçir<small>1 eylem hakkı</small></button>
     <button id="aileTatil" ${e||G.aile.tatil>G.tur||G.para<tatilUcreti()?"disabled":""}>Aile tatili<small>${G.aile.tatil>G.tur?`${G.aile.tatil-G.tur} dönem sonra`:`${tl(tatilUcreti())}, 1 eylem hakkı`}</small></button></div></div>`;
+}
+
+/* ---- Özel hayat: ilişki, evlilik, çocuk, sağlık, hobi ---- */
+const oz = () => { const A=G.aile; if(A.saglik===undefined) Object.assign(A,{saglik:80,es:null,iliski:null,cocuk:[],hobi:null,sonCocuk:0}); return A; };
+const ES_MESLEK = {
+  ogretmen:{ad:"öğretmen",not:"İtibarını destekler",e:{itibar:.4}},
+  gazeteci:{ad:"gazeteci",not:"Tanınırlığını destekler",e:{tanin:.4}},
+  doktor:{ad:"doktor",not:"Sağlığını korur"},
+  akademisyen:{ad:"akademisyen",not:"Bilgini destekler",e:{bilgi:.4}}
+};
+const HOBI = {
+  spor:{ad:"Spor",ik:"🏃",not:"Sağlık +10",saglik:10,yor:8},
+  okuma:{ad:"Okuma",ik:"📚",not:"Bilgi artar, biraz dinlendirir",saglik:2,yor:8,e:{bilgi:2}},
+  balik:{ad:"Balık tutma",ik:"🎣",not:"Çok dinlendirir",saglik:4,yor:22}
+};
+const ESLER = ["Derya","Umut","Özgür","Evren","Ekin","Yağmur","Güneş","Toprak"];
+const dugunUcreti = buyuk => Math.round((buyuk?400000:80000)*zorluk().maliyet);
+const haneGideri = () => Math.round(((G.aile.es?12000:0)+(G.aile.cocuk||[]).filter(c=>G.tur-c.tur<88).length*9000)*zorluk().gider);
+const ozPencere = (b,m,d) => { kaydet(); ciz(); modal(`<h2>${b}</h2><p>${m}</p>${d?`<p class="mut">${d}</p>`:""}`); };
+function tanis(){
+  const A=oz();
+  if(A.es||A.iliski||!harca(1,0)) return;
+  const adlar=ESLER.filter(a=>!G.ad.startsWith(a)).sort(()=>Math.random()-.5), meslekler=Object.keys(ES_MESLEK).sort(()=>Math.random()-.5);
+  modal(`<h2>Yeni insanlar</h2><p>Bir davette iki kişiyle uzun uzun sohbet ettin.</p>`,
+    [0,1].map(i=>({t:`${adlar[i]}, ${ES_MESLEK[meslekler[i]].ad}<small>${ES_MESLEK[meslekler[i]].not}</small>`,f:()=>{ A.iliski={ad:adlar[i],m:meslekler[i],yakinlik:1}; log(`${adlar[i]} ile görüşmeye başladın.`); kaydet(); ciz(); }})).concat({t:"Şimdilik kimse",f:()=>{ kaydet(); ciz(); }}));
+  kaydet(); ciz();
+}
+function bulus(){
+  const A=oz(), I=A.iliski;
+  if(!I||I.yakinlik>=4||!harca(1,0)) return;
+  I.yakinlik++; huzurDegis(6); G.yorgunluk=Math.max(0,G.yorgunluk-8); bitir(`${I.ad} ile güzel vakit geçirdin.`);
+}
+function evlen(buyuk){
+  const A=oz(), I=A.iliski, u=dugunUcreti(buyuk);
+  if(!I||I.yakinlik<4||G.para<u||!harca(1,0)) return;
+  G.para-=u; A.es={ad:I.ad,m:I.m,tur:G.tur}; A.iliski=null; A.sonCocuk=G.tur; huzurDegis(25);
+  const d=etki(buyuk?{tanin:6,teskilat:3}:{itibar:5}); log(`${A.es.ad} ile evlendin.`);
+  ozPencere("Evlendiniz",`${A.es.ad} ile ${buyuk?"herkesin konuştuğu bir düğün yaptınız":"sade bir törenle hayatınızı birleştirdiniz"}.`,d);
+}
+function hobiSec(k){ const A=oz(); A.hobi=k; kaydet(); ciz(); }
+function hobiYap(){
+  const A=oz(), h=HOBI[A.hobi];
+  if(!h||!harca(1,0)) return;
+  A.saglik=Math.min(100,A.saglik+h.saglik); G.yorgunluk=Math.max(0,G.yorgunluk-h.yor); const d=h.e?etki(h.e):""; bitir(`${h.ik} ${h.ad} iyi geldi. ${d}`);
+}
+function kontrol(){
+  const A=oz(), u=Math.round(25000*zorluk().maliyet);
+  if(G.para<u||A.saglik>=90||!harca(1,0)) return;
+  G.para-=u; A.saglik=Math.min(100,A.saglik+18); bitir("Sağlık kontrolü yaptırdın, tavsiyelere uyuyorsun.");
+}
+/* Dönem sonu: sağlık, eşin katkısı, çocuklar. Pencere açarsa true döner */
+function ozelDonemi(){
+  const A=oz();
+  A.saglik=sinirla(A.saglik-(.8+(G.yorgunluk>=60?2.5:0)+Math.max(0,yas()-45)*.05)*zorluk().yipranma+(A.es&&A.es.m==="doktor"?1.2:0),0,100);
+  if(A.es&&A.huzur>=50&&ES_MESLEK[A.es.m].e) etki(ES_MESLEK[A.es.m].e);
+  if(A.saglik<30&&Math.random()<.3){
+    G.enerji=Math.min(G.enerji,2); A.saglik+=25; log("Hastaneye yattın.");
+    modal(`<h2>Hastaneye yattın</h2><p>Bedenin uyarı verdi. Bu dönem en fazla <b>2 eylem hakkın</b> var.</p>`); return true;
+  }
+  for(const c of A.cocuk){
+    const y=Math.floor((G.tur-c.tur)/4);
+    if((G.tur-c.tur)%4===0&&(y===6||y===12||y===18)){
+      const olay={6:"okula başlıyor",12:"okul gösterisinde sahneye çıkıyor",18:"üniversite için evden ayrılıyor"}[y];
+      modal(`<h2>${c.ad} ${olay}</h2><p>Seni yanında görmek istiyor.</p>`,[
+        {t:"Yanında ol<small>1 eylem hakkı</small>",off:G.enerji<1,f:()=>{ G.enerji--; huzurDegis(15); ozPencere("Aile","Bu anı kaçırmadın."); }},
+        {t:"Programa devam et",f:()=>{ huzurDegis(-14); ozPencere("Aile","Yokluğun fark edildi."); }}]);
+      return true;
+    }
+  }
+  if(A.es&&A.cocuk.length<2&&G.tur-A.sonCocuk>=6&&A.huzur>=45&&yas()<=45&&!G.kamp&&Math.random()<.2){
+    A.sonCocuk=G.tur;
+    modal(`<h2>Aileyi büyütmek</h2><p>${A.es.ad} çocuk sahibi olmayı konuşmak istiyor.</p>`,[
+      {t:"Evet<small>Hane gideri artar</small>",f:()=>{ const ad=sec(["Ada","Çınar","Duru","Aras","Defne","Deniz"].filter(a=>a!==A.es.ad&&!A.cocuk.some(c=>c.ad===a))); A.cocuk.push({ad,tur:G.tur}); huzurDegis(20); const d=etki({itibar:2}); log(`${ad} aranıza katıldı.`); ozPencere("Hoş geldin",`${ad} aranıza katıldı.`,d); }},
+      {t:"Şimdi değil",f:()=>{ huzurDegis(-6); kaydet(); ciz(); }}]);
+    return true;
+  }
+  return false;
+}
+function ozelKarti(){
+  const A=oz(), e=G.enerji<1||!!G.bitti, dis=k=>e||k?"disabled":"";
+  const iliski=A.es?`<p>💍 <b>${esc(A.es.ad)}</b> (${ES_MESLEK[A.es.m].ad}) ile evlisin. <span class="mut">${ES_MESLEK[A.es.m].not}${ES_MESLEK[A.es.m].e?", huzur 50 ve üstüyken":""}.</span></p>
+      ${A.cocuk.map(c=>`<p>🧒 ${esc(c.ad)}, ${Math.floor((G.tur-c.tur)/4)} yaşında</p>`).join("")}`
+    :A.iliski?`<p><b>${esc(A.iliski.ad)}</b> ile görüşüyorsun. <span class="mut">Yakınlık ${A.iliski.yakinlik} / 4</span></p>
+      ${A.iliski.yakinlik<4?`<button class="wide" id="bulus" ${dis()}>Buluş<small>1 eylem hakkı</small></button>`:`<div class="two"><button id="dugunSade" ${dis(G.para<dugunUcreti(false))}>Sade nikâh<small>${tl(dugunUcreti(false))}, itibar</small></button><button id="dugunBuyuk" ${dis(G.para<dugunUcreti(true))}>Büyük düğün<small>${tl(dugunUcreti(true))}, tanınırlık</small></button></div>`}`
+    :`<button class="wide" id="tanis" ${dis()}>Yeni insanlarla tanış<small>1 eylem hakkı</small></button>`;
+  return `<div class="card"><h2>İlişki ve sağlık</h2>${iliski}
+    ${haneGideri()?`<p class="mut">Hane gideri: dönemde ${tl(haneGideri())}.</p>`:""}
+    ${cubuk("Sağlık",0,`${Math.round(A.saglik)} / 100`,A.saglik,A.saglik>=30)}
+    <button class="wide" id="kontrol" ${dis(A.saglik>=90||G.para<Math.round(25000*zorluk().maliyet))}>Sağlık kontrolü<small>${tl(Math.round(25000*zorluk().maliyet))}, 1 eylem hakkı</small></button>
+    <h3>Hobi</h3><div class="three">${Object.entries(HOBI).map(([k,h])=>`<button data-hobi="${k}" class="${A.hobi===k?"sel":""}">${h.ik} ${h.ad}<small>${h.not}</small></button>`).join("")}</div>
+    ${A.hobi?`<button class="wide" id="hobiYap" ${dis()}>${HOBI[A.hobi].ad} için vakit ayır<small>1 eylem hakkı</small></button>`:""}</div>`;
 }
 
 /* ========== GİDİŞAT GRAFİĞİ ========== */
@@ -3540,7 +3633,7 @@ function baslangic(){
     <p><b>Dış işleri:</b> Cumhurbaşkanıyken Siyaset sekmesinden ülkelerle ilişkileri yönet.</p>
     <p><b>Darbe:</b> ülke uzun süre çok kötü yönetilirse ordu yönetime el koyar ve oyun biter. Uyarıları dikkate al.</p>
     <p><b>Zorluk:</b> seçimin parası, kampanya etkisi, başarı şansı, cezalar, olaylar ve yıpranma seviyeye göre değişir.</p>
-    <p><b>Aile:</b> Profil sekmesinden evdeki huzuru koru.</p>
+    <p><b>Özel hayat:</b> Profil sekmesinden huzuru ve sağlığını koru; tanış, evlen, hobi edin.</p>
     <p><b>Gidişat ve yedek:</b> grafikler Siyaset sekmesinde; kayıt yedeği ana menüde.</p>
     <p><b>Zirve:</b> Cumhurbaşkanı olunca ülkeyi yönet ve ikinci dönem için yarış.</p>`);
 }
@@ -3738,6 +3831,7 @@ function profilPaneli(){
       ${Object.entries(STAT).map(([k,v])=>cubuk(v,G.s[k],Math.floor(G.s[k]),G.s[k])).join("")}</div>
     ${butceKarti()}
     ${aileKarti()}
+    ${ozelKarti()}
     ${hileKarti()}
     <div class="card">${ilBilgisi(G.il)}</div>
     <div class="card"><h2>Kariyer yolu</h2><ul class="perk">${MAKAM.slice(1).map((m,i)=>`<li><b style="${i<G.sev?"":"background:var(--soft);color:var(--mut)"}">${i<G.sev?"✓":i+1}</b><span>${makamAd(i+1)}</span></li>`).join("")}</ul></div>`;
@@ -3810,7 +3904,7 @@ function ciz(){
   bagla("hm",k=>{haritaModu=k;ciz();});
   document.querySelectorAll(".game [data-il]").forEach(g=>g.onclick=()=>{seciliIl=g.dataset.il;ciz();});
   const ata=(id,f,olay="onclick")=>{ if($(id)) $(id)[olay]=f; };
-  ata("aileVakit",aileVakit); ata("aileTatil",aileTatil); ata("aday",adayOl); ata("tartisma",tartisma); ata("ittifak",ittifak); ata("arastir",arastir);
+  ata("aileVakit",aileVakit); ata("tanis",tanis); ata("bulus",bulus); ata("kontrol",kontrol); ata("hobiYap",hobiYap); ata("dugunSade",()=>evlen(false)); ata("dugunBuyuk",()=>evlen(true)); document.querySelectorAll("[data-hobi]").forEach(b=>b.onclick=()=>hobiSec(b.dataset.hobi)); ata("aileTatil",aileTatil); ata("aday",adayOl); ata("tartisma",tartisma); ata("ittifak",ittifak); ata("arastir",arastir);
   ata("hileBtn",hileUygula); ata("secHile",hilePenceresi); ata("refBtn",referandumPenceresi); ata("muhDiyalog",muhDiyalog); ata("muhBaski",muhBaski); ata("vergiAffi",vergiAffi); ata("vergiDenetim",vergiDenetimi); ata("partiBtn",partiSec); ata("kurBtn",partiKurPenceresi); ata("menuBtn",baslangic); ata("next",donemBitir); ata("tekrar",olustur);
   ata("eskiYetki",()=>{eskiYetkiler=!eskiYetkiler;ciz();}); ata("karanlik",()=>{karanlikAcik=!karanlikAcik;ciz();}); ata("iade",iadeEt); ata("ortbas",ortbas);
   ata("ziyaret",()=>ilZiyareti(seciliIl||G.il));
