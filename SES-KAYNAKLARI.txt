@@ -1,0 +1,2 @@
+Açılış animasyonu sesi: Kenney "Interface Sounds" paketi (CC0 1.0, www.kenney.nl) örnekleriyle hazırlanmıştır.
+Kaynak: https://github.com/Calinou/kenney-interface-sounds
