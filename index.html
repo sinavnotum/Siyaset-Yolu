@@ -3713,19 +3713,44 @@ const KEK={
   a:[["💧 Su tasarrufu kampanyası",{h:1,s:-2}],["🚚 Tankerle su dağıt",{h:2,z:-2,s:-2}],["🌾 Çiftçiye destek öde",{h:2,z:-3}],["🏗️ Su projesi başlat",{z:-3,s:-3}],["🛒 Gıda ithal et",{h:1,z:-2,i:1,s:-1}]]}
 };
 const KGEN=["💰 Ek kaynak bul",{z:8,h:-2,i:-2}];
+const KTERIM={deprem:"deprem bölgesi",banka:"ekonomik kriz",kibris:"Kıbrıs krizi",meclis:"mücadele",buhran:"buhran",anarsi:"şiddet olayları",pandemi:"salgın",pkk93:"güvenlik krizi",multeci:"göç dalgası",yangin:"yangın felaketi",kurak:"kuraklık"};
+const KGUN=[
+ ["Basın soruları","Gazeteciler {k} konusunda yönetimini sorguluyor.",[["Şeffaf bir açıklama yap",{h:3},"Açıklaman güven verdi."],["Sert yanıt ver",{h:-2,d:1},"Tartışma büyüdü."],["Görmezden gel",{h:-3},"Sessizliğin yanlış yorumlandı."]]],
+ ["Muhalefet eleştirisi","Muhalefet {k} yönetimini sert eleştirdi.",[["Uzlaşma çağrısı yap",{h:2,d:1},"Bazı muhalifler masaya oturdu."],["Karşı saldırıya geç",{h:1,d:-2},"Kutuplaşma arttı."],["Sessiz kal",{h:-1},"Eleştiriler sürdü."]]],
+ ["Bakanlar arası anlaşmazlık","İki bakan {k} konusunda farklı açıklamalar yaptı.",[["Ortak açıklama yaptır",{d:2,h:1},"Koordinasyon sağlandı."],["Birini görevden al",{d:-1,h:1,i:-1},"Kabinede gerilim yükseldi."],["Yok say",{d:-3},"Karmaşa sürdü."]]],
+ ["Bürokratik gecikme","Kritik yardım ve karar dosyaları bürokraside bekliyor.",[["Kırmızı bandı kaldır",{d:2,s:-2},"İşler hızlandı."],["Denetim başlat",{d:1,z:-1},"Süreç yavaş ama kontrollü."],["Beklet",{d:-2,s:2},"Gecikme sorunu büyüttü."]]],
+ ["Yerel yöneticiler","Yerel yöneticiler {k} için ek kaynak istiyor.",[["Kaynak ayır",{h:3,z:-3},"Yerel destek arttı."],["Kısmen karşıla",{h:1,z:-1},"Taleplerin yarısı karşılandı."],["Reddet",{h:-3,z:2},"Yöneticiler tepki gösterdi."]]],
+ ["Dış basın","Yabancı basın {k} haberlerini manşetine taşıdı.",[["Yabancı gazetecileri davet et",{i:3,h:-1},"Şeffaflık itibar kazandırdı."],["Resmî açıklama yap",{i:1},"Mesafeli bir ton yakalandı."],["Erişimi kısıtla",{i:-3,d:1},"Tepki çekti."]]],
+ ["Dezenformasyon","Sosyal medyada {k} hakkında asılsız haberler yayılıyor.",[["Doğrulama sayfası aç",{h:2,d:1},"Yalanlar sönümlendi."],["Yayıncılara baskı yap",{d:1,h:-3,i:-1},"Sansür tartışması çıktı."],["Önemseme",{h:-2,d:-1},"Söylentiler büyüdü."]]],
+ ["Gönüllüler ve STK'lar","Yüzlerce gönüllü ve dernek yardım etmek istiyor.",[["Koordinasyon merkezi kur",{h:3,s:-2,z:-1},"Yardımlar düzene girdi."],["Kendi başlarına bırak",{h:1,d:-1},"Dağınık ama istekli çalıştılar."],["İzin verme",{h:-3},"Gönüllüler hayal kırıklığına uğradı."]]],
+ ["Yolsuzluk iddiası","Yardım ve ihale süreçlerinde yolsuzluk iddiası çıktı.",[["Soruşturma başlat",{h:3,d:1,z:-1},"Adalet mesajı verildi."],["İddiayı yalanla",{h:-1,d:-1},"Güven zedelendi."],["Gizli tut",{h:-4,d:-2},"İddialar sızdı."]]],
+ ["Halk gösterisi","Başkentte bir grup, {k} yönetimini protesto ediyor.",[["Heyetle görüş",{h:3,d:1},"Gerilim düştü."],["Polisle dağıt",{d:2,h:-3},"Sokaklar boşaldı, öfke arttı."],["Görmezden gel",{h:-2,d:-1},"Eylem büyüdü."]]],
+ ["Uzman uyarısı","Uzmanlar {k} konusunda yeni bir tehlikeye dikkat çekti.",[["Önlem paketi aç",{s:-3,z:-3},"Risk azaldı."],["İzle ve hazırlan",{s:-1,z:-1},"Hazırlık yapıldı."],["Abartılı bul",{s:3,h:-1},"Uyarı doğru çıktı."]]],
+ ["Beklenmedik destek","Bir iş insanı büyük bir yardım bağışı yapmak istiyor.",[["Kabul et, açıkça duyur",{z:4,h:2},"Destek halkı sevindirdi."],["Şartlı kabul et",{z:3,i:1},"Pazarlık yapıldı."],["Reddet",{h:1,z:-1},"İlkeli duruş sergilendi."]]],
+ ["Sağlık ve moral","Çalışan ekipler yorgun ve moralsiz.",[["Dinlenme ve ödül planı yap",{d:2,z:-2},"Ekipler toparlandı."],["Vardiyaları sıklaştır",{s:-1,d:-2},"Yorgunluk arttı."],["Konuşma yap",{d:1,h:1},"Moral biraz yükseldi."]]],
+ ["Komşu ülke","Komşu ülkelerden ortak çalışma teklifi var.",[["Kabul et",{i:3,z:-1},"İşbirliği başladı."],["Şart öne sür",{i:1,h:1},"Müzakere sürdü."],["Reddet",{i:-3,h:1},"İlişkiler soğudu."]]]
+];
 let KD=null;
 const kSinir=v=>Math.max(0,Math.min(100,v));
 function kKaydet(){ try{ localStorage.setItem(KRIZ_KAYIT,JSON.stringify(KD)); }catch(e){} }
-function kYukle(){ try{ const v=JSON.parse(localStorage.getItem(KRIZ_KAYIT)); return v&&KRIZ[v.id]&&v.s!=null?v:null; }catch(e){ return null; } }
+function kYukle(){ try{ const v=JSON.parse(localStorage.getItem(KRIZ_KAYIT)); return v&&KRIZ[v.id]&&v.s!=null&&(v.pend||!v.bitti)?v:null; }catch(e){ return null; } }
 function krizMenu(){
   const kayit=kYukle();
-  modal(`<h2>Tarihî zor senaryolar</h2><p class="mut">Her gün 3 eylem hakkın var; kritik günlerde büyük kararlar çıkar.</p>`,
+  modal(`<h2>Tarihî zor senaryolar</h2><p class="mut">Her gün bir olay çıkar; kararını verir, 3 eylem yapar, günü bitirirsin.</p>`,
     (kayit&&!kayit.bitti?[{t:`Devam et<small>${KRIZ[kayit.id].ad}, gün ${kayit.gun}</small>`,f:()=>{KD=kayit;kEkran();}}]:[])
     .concat(Object.entries(KRIZ).map(([k,x])=>({t:`${KEK[k].ik} ${x.ad}<small>${x.not}</small>`,f:()=>krizBaslat(k)})))
     .concat({t:"Vazgeç"}));
 }
+function kOlayUret(){
+  const x=KRIZ[KD.id], o=x.o[KD.idx];
+  if(o&&KD.gun>=o.g){ KD.pend={key:1,b:o.b,m:o.m,s:o.s.map(c=>({t:c.t,e:c.e,s:c.s}))}; return; }
+  KD.gk=KD.gk||[]; if(KD.gk.length>=KGUN.length) KD.gk=[];
+  let i; do{ i=Math.floor(Math.random()*KGUN.length); }while(KD.gk.includes(i)); KD.gk.push(i);
+  const g=KGUN[i], t=KTERIM[KD.id];
+  KD.pend={b:g[0],m:g[1].replace("{k}",t),s:g[2].map(c=>({t:c[0],e:c[1],s:c[2]}))};
+}
 function krizBaslat(id){
-  const x=KRIZ[id]; KD={id,gun:1,idx:0,m:Object.assign({},x.m),s:70,ap:3,uses:{},bitti:null,metin:`<b>${x.rol}</b> olarak göreve başlıyorsun. ${x.not}`}; kKaydet(); kEkran();
+  const x=KRIZ[id]; KD={id,gun:1,idx:0,m:Object.assign({},x.m),s:70,ap:3,uses:{},gk:[],pend:null,bitti:null,metin:`<b>${x.rol}</b> olarak göreve başlıyorsun. ${x.not}`}; kOlayUret(); kKaydet(); kEkran();
 }
 function kMetreler(){
   const e=KEK[KD.id], bar=(ad,v,ters)=>{const r=Math.round(v), iyi=ters?100-r:r;
@@ -3742,11 +3767,12 @@ function kHarita(){
   return `<div class="mapwrap"><svg viewBox="0 0 1000 ${HARITA_Y}" style="width:100%" role="img" aria-label="Krizin etkilediği iller">${yol}</svg></div><p class="mut">Kırmızı bölgeler krizden etkilenen illerdir; koyulaştıkça kriz şiddetleniyor.</p>`;
 }
 function kEkran(){
-  const x=KRIZ[KD.id], e=KEK[KD.id], o=x.o[KD.idx], olay=!KD.bitti&&o&&KD.gun>=o.g;
+  const x=KRIZ[KD.id], e=KEK[KD.id], o=KD.pend, olay=!KD.bitti&&o;
   let g;
   if(KD.bitti){
     const ort=Math.round((KD.m.h+KD.m.d+KD.m.z+KD.m.i+(100-KD.s))/5);
-    const karne=KD.bitti==="cokus"?"Görevden düştün: kriz kontrolden çıktı.":ort>=70?"Tarihe geçtin: ülke krizi güçlü atlattı.":ort>=55?"Başarılı bir yönetim: ülke krizden toparlandı.":ort>=40?"Zar zor atlattın: ağır yaralar kaldı.":"Ağır bedel: kriz ülkeyi derinden yaraladı.";
+    const kazan=KD.bitti!=="cokus"&&ort>=50;
+    const karne=(kazan?"🏆 KAZANDIN":"💀 KAYBETTİN")+`<br><small>${KD.bitti==="cokus"?"Kriz kontrolden çıktı, görevden düştün.":ort>=70?"Tarihe geçtin: ülke krizi güçlü atlattı.":kazan?"Ülke krizi atlattı ama yaralar kaldı.":"Süre doldu ama ülke krizden ağır yara aldı."}</small>`;
     g=`<p>${KD.metin||""}</p>${kHarita()}${kMetreler()}<h2>${karne}</h2><p class="mut">Ortalama puan: ${ort}</p>
       <button class="btn-red" id="kTekrar">Tekrar dene</button><button id="kMenu">Senaryolar</button><button id="kAna">Ana menü</button>`;
   } else if(olay){
@@ -3755,42 +3781,38 @@ function kEkran(){
     const acts=e.a.concat([KGEN]);
     g=`<p class="mut">${KD.metin||""}</p>${kHarita()}${kMetreler()}<h3>Bugünkü eylemler <small>(${KD.ap} hak kaldı)</small></h3>
       ${acts.map((a,i)=>`<button class="wide" data-a="${i}" ${KD.ap<1?"disabled":""}>${a[0]}</button>`).join("")}
-      <button class="btn-red" id="kBitir">Günü bitir</button><button id="kHizli">5 gün hızlı geç</button><button id="kCik">Menüye dön</button>`;
+      <button class="btn-red" id="kBitir">Günü bitir</button><button id="kCik">Menüye dön</button>`;
   }
   $("app").innerHTML=`<main class="menu"><div class="sheet"><div><p class="mut">${e.ik} ${x.ad} · Gün ${KD.gun}/${x.gun}</p>${g}</div></div></main>`;
   document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>kKarar(Number(b.dataset.k)));
   document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>kEylem(Number(b.dataset.a)));
   const bag=(id,f)=>{ if($(id)) $(id).onclick=f; };
-  bag("kBitir",()=>kGun(1)); bag("kHizli",()=>kGun(5)); bag("kCik",baslangic); bag("kAna",baslangic);
+  bag("kBitir",()=>kGun(1)); bag("kCik",baslangic); bag("kAna",baslangic);
   bag("kMenu",()=>{ baslangic(); krizMenu(); }); bag("kTekrar",()=>krizBaslat(KD.id));
   if(KD.bitti) kKaydet();
 }
 function kUygula(e){ for(const k in e){ if(k==="s") KD.s=kSinir(KD.s+e[k]); else KD.m[k]=kSinir(KD.m[k]+e[k]); } }
 function kCokus(){ return ["h","d","z","i"].some(k=>KD.m[k]<=0)||KD.s>=100; }
 function kEylem(i){
-  if(KD.ap<1||KD.bitti) return;
+  if(KD.ap<1||KD.bitti||KD.pend) return;
   const a=KEK[KD.id].a.concat([KGEN])[i], u=KD.uses[i]||0, f=1/(1+u*.08); /* tekrar ettikçe etki azalır */
   const e={}; for(const k in a[1]) e[k]=(a[1][k]>0?a[1][k]*f:a[1][k])*.5;
   kUygula(e); KD.uses[i]=u+1; KD.ap--; KD.metin=`${a[0]} uygulandı.`;
   if(kCokus()) KD.bitti="cokus"; kKaydet(); kEkran();
 }
 function kKarar(i){
-  const x=KRIZ[KD.id], o=x.o[KD.idx]; if(!o||KD.bitti||KD.gun<o.g) return;
-  const s=o.s[i]; kUygula(s.e); KD.s=kSinir(KD.s-(s.e.h>0||s.e.d>0?4:-3)); KD.idx++; KD.metin=s.s;
+  const o=KD.pend; if(!o||KD.bitti) return;
+  const s=o.s[i]; kUygula(s.e); if(o.key){ KD.s=kSinir(KD.s-(s.e.h>0||s.e.d>0?4:-3)); KD.idx++; } KD.pend=null; KD.metin=s.s;
   if(kCokus()) KD.bitti="cokus"; kKaydet(); kEkran();
 }
 /* Günler ilerler: her gün göstergeler aşınır, kriz şiddeti sürer; kritik günde durur */
-function kGun(n){
+function kGun(){
   const x=KRIZ[KD.id];
-  for(let d=0;d<n&&!KD.bitti;d++){
-    KD.gun++; KD.ap=3; KD.uses={};
-    for(const k in x.f) KD.m[k]=kSinir(KD.m[k]+x.f[k]*(k==="z"?.5:1.5));
-    KD.s=kSinir(KD.s+1.1);
-    if(kCokus()){ KD.bitti="cokus"; break; }
-    if(KD.gun>=x.gun){ KD.bitti="son"; break; }
-    const o=x.o[KD.idx]; if(o&&KD.gun>=o.g) break;
-  }
-  if(!KD.bitti) KD.metin=n>1?`${n} gün geçti.`:"Yeni gün başladı.";
+  KD.gun++; KD.ap=3; KD.uses={};
+  for(const k in x.f) KD.m[k]=kSinir(KD.m[k]+x.f[k]*(k==="z"?.4:2.4));
+  KD.s=kSinir(KD.s+1.1);
+  if(kCokus()) KD.bitti="cokus"; else if(KD.gun>x.gun) KD.bitti="son";
+  if(!KD.bitti){ kOlayUret(); KD.metin=""; }
   kKaydet(); kEkran();
 }
 
