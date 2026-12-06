@@ -582,6 +582,7 @@ function etki(e){
     if(v>0){
       v *= (1 - G.s[k]/140) * (c.k[k]||1) * zorluk().kazanc * KAZANIM;
       if(b===k) v*=1.25;
+      if(k==="itibar") v*=1.2; /* itibar kazanımı biraz kolaylaştırıldı */
       if((u==="tarim"&&k==="itibar")||(u==="sanayi"&&k==="teskilat")||(u==="turizm"&&k==="tanin")) v*=1.1;
       if(G.ekip.danisman&&k==="bilgi") v*=1.3;
       if(G.ekip.sozcu&&k==="tanin") v*=1.2;
@@ -1656,6 +1657,8 @@ function ulkeEtki(e){
     let v=e[k];
     if(v>0) v*=(k==="destek"?.85:(1-u[k]/125)*.86*(G.ekip.danisman?1.1:1))*zorluk().kampanya;
     else v*=zorluk().ceza;
+    /* Ekonomi anlık refaha göre zorlaşır: refah yükseldikçe artırmak güçleşir, sarsıntılar daha çok vurur */
+    if(k==="ekonomi") v*= v>0 ? Math.max(.3,1.2-u.ekonomi/65) : .85+u.ekonomi/110;
     const once=u[k]; u[k]=sinirla(once+v,0,100);
     const f=Math.round((u[k]-once)*10)/10;
     if(f) out.push(`${GOSTERGE[k]||"Halk desteği"} ${f>0?"+":""}${ondalik(f)}`);
@@ -2141,7 +2144,7 @@ function ekonomiDonemi(){
   e.iss=sinirla(e.iss+topla("iss")+(10-e.iss)*.12+(45-u.ekonomi)*.008+rnd(-.3,.3)+(kriz?.7:0),3,28);
   e.borc=sinirla(e.borc+topla("borc")+(30-e.borc)*.03,10,85);
   u.butce=sinirla(u.butce+ekoButce(),0,400);
-  u.ekonomi=sinirla(u.ekonomi+sinirla((23-e.enf)*.05+(10-e.iss)*.3,-2.5,1.6),0,100);
+  u.ekonomi=sinirla(u.ekonomi+sinirla((23-e.enf)*.05+(10-e.iss)*.3,-2.5,1.6)-Math.max(0,u.ekonomi-40)*.018*zorluk().yipranma,0,100);
   u.destek=sinirla(u.destek+sinirla((25-e.enf)*.06+(10.2-e.iss)*.3+topla("destek"),-4,2.4),0,100);
   e.degisti=false; e.gecmis.push([Math.round(e.enf),Math.round(e.iss),Math.round(u.destek)]); if(e.gecmis.length>16) e.gecmis.shift();
 }
