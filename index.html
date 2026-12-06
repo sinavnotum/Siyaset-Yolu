@@ -24,7 +24,7 @@ button:disabled{opacity:.45;cursor:default}
 button small{display:block;color:var(--mut);font-size:12.5px;font-weight:400;margin-top:1px}
 .btn-red{background:var(--red);border-color:var(--red);color:#fff}
 .btn-red:hover:not(:disabled){background:var(--red2);border-color:var(--red2)}
-.btn-ink{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn-ink{background:var(--ink);border-color:var(--ink);color:var(--onink,#fff)}
 .btn-red small,.btn-ink small{color:inherit;opacity:.85}
 .wide{width:100%}
 .mut{color:var(--mut);font-size:13.5px}
@@ -61,7 +61,7 @@ input,select{width:100%;background:var(--soft);border:1px solid var(--line);bord
 .chips button{padding:10px 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .two button{text-align:left}
-.sel,.sel:hover:not(:disabled){background:var(--ink);border-color:var(--ink);color:#fff}
+.sel,.sel:hover:not(:disabled){background:var(--ink);border-color:var(--ink);color:var(--onink,#fff)}
 .sel small{color:#c8cede}
 .perk{list-style:none;font-size:14px}
 .perk li{display:flex;gap:9px;padding:5px 0;align-items:baseline}
@@ -69,7 +69,7 @@ input,select{width:100%;background:var(--soft);border:1px solid var(--line);bord
 .perk .eksi b{background:#fde5e7;color:var(--red2)}
 .tag{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:3px 11px;font-size:13px;font-weight:700}
 .cityhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 4px}
-.dock{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.dock{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 96%,transparent);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:5}
 .dock>*{max-width:532px;margin-left:auto;margin-right:auto}
 .dock>button{display:block;width:100%}
 
@@ -113,7 +113,7 @@ input,select{width:100%;background:var(--soft);border:1px solid var(--line);bord
 .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-top:6px}
 .tabs button{border:0;background:transparent;padding:5px 0;color:var(--mut);font-size:12px;border-radius:10px}
 .tabs button span{display:block;font-size:18px;line-height:1.3}
-.tabs button.sel{background:var(--ink);color:#fff}
+.tabs button.sel{background:var(--ink);color:var(--onink,#fff)}
 .dock .btn-ink{padding:9px}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .three button{padding:12px 6px}
@@ -601,6 +601,7 @@ function etki(e){
     if(v>0){
       v *= (1 - G.s[k]/140) * (c.k[k]||1) * zorluk().kazanc * KAZANIM;
       if(b===k) v*=1.25;
+      v*=kmul(k);
       if(G.hikaye&&G.hikaye.ozel===k) v*=1.1; /* hayat hikâyesinden gelen kalıcı eğilim */
       if(k==="itibar") v*=1.2; /* itibar kazanımı biraz kolaylaştırıldı */
       if((u==="tarim"&&k==="itibar")||(u==="sanayi"&&k==="teskilat")||(u==="turizm"&&k==="tanin")) v*=1.1;
@@ -978,7 +979,7 @@ function donemBitir(){
   if(!G.bitti) ortakDonemi();
   if(!G.bitti) rakipDonemi();
   if(!G.bitti) aileDonemi();
-  tarihKaydet(); donemSP();
+  tarihKaydet(); donemSP(); donemKar();
   if(G.bitti){ kaydet(); ciz(); return; }
   if(dosyaSizdiMi()){ if(G.kamp&&G.kamp.kalan>0) G.kamp.kalan--; skandal(); return; }
   if(G.kamp){
@@ -3652,10 +3653,15 @@ function siyasetKarti(){
    <div class="acts">${[
     k("meclis","🏛️","Kanun teklifi ver","1 eylem, oylama ve kulis",!spMeclisUygun()||G.enerji<1),
     k("sosyal","📱",T?`Trende katıl ${T.ad}`:"Sosyal medya",T?"Gündeme yanıt ver":"Şu an trend yok",!T),
-    k("anket","📊","Anket siparişi ver","30.000 ₺, riskli",!(G.sev>=2||G.ulke)||G.para<30000||G.enerji<1)].join("")}</div>`;
+    k("anket","📊","Anket siparişi ver","30.000 ₺, riskli",!(G.sev>=2||G.ulke)||G.para<30000||G.enerji<1)].join("")}
+    ${karo('data-sp="kani"',"⚖️","Karakter anı",KSX().kani!=null?"Karar bekliyor":"Şu an yok",KSX().kani==null)}
+    ${karo('data-sp="yol"',"🤝","Yoldaşlar",`${KSX().yol.length}/3`,false)}
+    ${karo('data-sp="yet"',"🌳","Yetenekler",`${KSX().yp} puan`,false)}
+    ${karo('data-sp="kis"',"🧭","Kişiliğin",`${Object.keys(KSX().ozl).length} özellik`,false)}</div>`;
 }
 function spTikla(id){
   if(!G||G.bitti) return; const S=SPX();
+  if(["kani","yol","yet","kis"].includes(id)) return karTikla(id);
   if(id==="meclis") return spMeclis();
   if(id==="sosyal") return spSosyal();
   if(id==="anket") return spAnket();
@@ -3665,7 +3671,7 @@ function spMeclis(){
 }
 function spKulis(y,bonus,etki_){
   const top=Object.values(G.meclis||{}).reduce((a,b)=>a+b,0)||1, own=(G.meclis&&G.parti&&G.meclis[G.parti])||0;
-  const dest=Math.max(0,Math.min(1,own/top+.2*(1-own/top)+bonus+y.zor+(G.ulke?(G.ulke.destek-50)/400:(G.s.itibar-50)/500))), S=SPX();
+  const dest=Math.max(0,Math.min(1,own/top+.2*(1-own/top)+bonus+y.zor+(KSX().ozl.kurnaz?.04:0)+(KSX().ozl.uzman?.03:0)+(G.ulke?(G.ulke.destek-50)/400:(G.s.itibar-50)/500))), S=SPX();
   modal(`<h2>🏛️ ${y.ad}</h2><p>Tahmini oy: <b>%${Math.round(dest*100)}</b> (geçmek için %50). Siyasi sermayen: ${Math.round(S.sermaye)}.</p><p class="mut">Kulis, pazarlık ve taviz oyu artırır; taviz yasanın etkisini azaltır.</p>`,[
     {t:"Kulis yap<small>1 eylem, +%8 oy</small>",off:G.enerji<1,f:()=>{ if(!harca()) return; spKulis(y,bonus+.08,etki_); }},
     {t:"Bakanlık ve makam vaat et<small>10 sermaye, +%12 oy</small>",off:S.sermaye<10,f:()=>{ S.sermaye-=10; spKulis(y,bonus+.12,etki_); }},
@@ -3704,6 +3710,70 @@ function donemSP(){
   else if((G.sev>=1||G.ulke)&&Math.random()<.5) S.trend={ad:SP_TREND[Math.floor(Math.random()*SP_TREND.length)],kalan:2};
 }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-sp]"); if(b&&!b.disabled) spTikla(b.dataset.sp); });
+
+/* ========== KARAKTER: kişilik özellikleri, yoldaşlar, yetenek ağacı ========== */
+const KISILIK={durust:{ad:"Dürüst",k:"itibar",not:"İtibar kazancı +%15"},kurnaz:{ad:"Kurnaz",k:"teskilat",not:"Teşkilat kazancı +%15, kulis +%4"},hatip:{ad:"Hatip",k:"hitabet",k2:"tanin",not:"Hitabet ve tanınırlık kazancı +%15"},uzman:{ad:"Uzman",k:"bilgi",not:"Bilgi kazancı +%15, kanunlarda +%3"}};
+const KANI=[
+ {m:"Bir iş insanı seçim bağışı teklif ediyor, karşılığında küçük bir iyilik istiyor.",o:[["Reddet","durust",{itibar:3}],["Kabul et","kurnaz",{teskilat:3},20000,4],["Şeffaf bağış kabul et, iyiliği reddet","hatip",{tanin:3}]]},
+ {m:"Mahallede büyük bir sorun çıktı, herkes senden çözüm bekliyor.",o:[["Belge ve veriyle çöz","uzman",{bilgi:3}],["Kalabalığa konuşup coşkuyu kullan","hatip",{hitabet:3}],["Kulisle hallet","kurnaz",{teskilat:3}]]},
+ {m:"Yakın bir dostun yanlış bir iş yaptı ve bu sana bulaşabilir.",o:[["Kamuoyuna açıkla","durust",{itibar:3}],["Sessizce kapat","kurnaz",{teskilat:2},0,4],["Hukuka bırak","uzman",{bilgi:2}]]},
+ {m:"Medyada hakkında sert bir eleştiri yayınlandı.",o:[["Veriyle yanıt ver","uzman",{bilgi:3}],["Canlı yayında karşı çık","hatip",{hitabet:3}],["Gizlice danışmanlarla yanıt hazırla","kurnaz",{teskilat:2}]]},
+ {m:"Bir seçmen, sana oy karşılığı gerçekçi olmayan bir söz vermeni öneriyor.",o:[["Dürüstçe reddet","durust",{itibar:3}],["Güzel konuşup geç","hatip",{tanin:3}],["Oy için söz ver","kurnaz",{teskilat:3}]]}];
+const YOLDAS=[["Zeynep Aydın","Kampanya yöneticisi","teskilat"],["Mert Kaya","Sözcü","tanin"],["Elif Demir","Hukukçu","bilgi"],["Hasan Usta","Mahalle ağabeyi","itibar"],["Ayşe Yılmaz","Konuşma yazarı","hitabet"],["Can Öztürk","Sosyal medya uzmanı","tanin"]];
+const YETENEK={hitabet:{ad:"Hitabet",ik:"🎤",k:["hitabet","tanin"]},orgut:{ad:"Örgütçülük",ik:"🧱",k:["teskilat"]},bilgi:{ad:"Bilgi",ik:"📚",k:["bilgi"]},halk:{ad:"Halkla bağ",ik:"🤝",k:["itibar"]}};
+const KSX=()=>{ const S=SPX(); S.ozl=S.ozl||{}; S.puan=S.puan||{}; S.yol=S.yol||[]; S.yet=S.yet||{}; S.yp=S.yp||0; return S; };
+function kmul(k){
+  if(!G||!G.sp) return 1; const S=KSX(); let m=1;
+  for(const t in S.ozl) if(KISILIK[t].k===k||KISILIK[t].k2===k) m*=1.15;
+  for(const y of S.yol) if(y.k===k) m*=1+.1*(y.sad>=50?1:.5);
+  for(const y in S.yet) if(YETENEK[y].k.includes(k)) m*=1+.08*S.yet[y];
+  return m;
+}
+function karTikla(id){
+  const S=KSX();
+  if(id==="kani"&&S.kani!=null){ const d=KANI[S.kani];
+    return modal(`<h2>⚖️ Karakter anı</h2><p>${d.m}</p><p class="mut">Seçimlerin kişiliğini biçimlendirir; bir yönde 3 puana ulaşınca kalıcı özellik kazanırsın.</p>`,d.o.map(([t,tr,e,para,leke])=>({t:`${t}<small>eğilim: ${KISILIK[tr].ad}</small>`,f:()=>{
+      S.kani=null; S.puan[tr]=(S.puan[tr]||0)+1; const dt=etki(e); if(para) G.para+=para; if(leke) G.leke=Math.min(100,(G.leke||0)+leke);
+      let m=`${KISILIK[tr].ad} eğilimin arttı (${S.puan[tr]}/3).`;
+      if(S.puan[tr]>=3&&!S.ozl[tr]){ S.ozl[tr]=1; m=`Yeni özellik: ${KISILIK[tr].ad}! ${KISILIK[tr].not}.`; log(m); }
+      kaydet(); ciz(); modal(`<h2>⚖️ ${m}</h2><p class="mut">${dt||""}</p>`); }})));
+  }
+  if(id==="yol"){
+    const L=S.yol.map((y,i)=>({t:`${y.ad}, ${y.rol}<small>Sadakat ${Math.round(y.sad)}, +%10 ${HAD[y.k].toLowerCase()}. Moral ver: 1 eylem</small>`,off:G.enerji<1,f:()=>{ if(!harca()) return; y.sad=Math.min(100,y.sad+25); kaydet(); ciz(); karTikla("yol"); }}));
+    const aday=YOLDAS.filter(a=>!S.yol.some(y=>y.ad===a[0]));
+    return modal(`<h2>🤝 Yoldaşların (${S.yol.length}/3)</h2><p class="mut">Yoldaşlar bir özelliğini güçlendirir. Sadakat her dönem düşer; 20'nin altına inen ayrılır.</p>`,L.concat(S.yol.length<3&&aday.length?[{t:"Yeni yoldaş ara<small>1 eylem, 8 sermaye</small>",off:G.enerji<1||S.sermaye<8,f:()=>{ if(!harca()) return; S.sermaye-=8; const a=aday[Math.floor(Math.random()*aday.length)]; S.yol.push({ad:a[0],rol:a[1],k:a[2],sad:60}); log(`${a[0]} (${a[1]}) yoldaşın oldu.`); kaydet(); ciz(); karTikla("yol"); }}]:[]).concat({t:"Kapat"}));
+  }
+  if(id==="yet"){
+    return modal(`<h2>🌳 Yetenekler</h2><p>Yetenek puanın: <b>${S.yp}</b>. Her 4 dönemde bir puan kazanırsın. Her seviye ilgili özelliğin kazancını %8 artırır (en çok 3).</p>`,Object.entries(YETENEK).map(([k,y])=>({t:`${y.ik} ${y.ad}<small>Seviye ${S.yet[k]||0}/3</small>`,off:S.yp<1||(S.yet[k]||0)>=3,f:()=>{ S.yp--; S.yet[k]=(S.yet[k]||0)+1; kaydet(); ciz(); karTikla("yet"); }})).concat({t:"Kapat"}));
+  }
+  if(id==="kis"){
+    const T=Object.keys(S.ozl);
+    return modal(`<h2>🧭 Kişiliğin</h2>${T.length?T.map(t=>`<p><b>${KISILIK[t].ad}</b>: ${KISILIK[t].not}</p>`).join(""):'<p class="mut">Henüz kalıcı bir özelliğin yok. Karakter anlarında verdiğin kararlar seni biçimlendirir.</p>'}<p class="mut">Eğilimler: ${Object.keys(KISILIK).map(t=>`${KISILIK[t].ad} ${S.puan[t]||0}/3`).join(", ")}</p>`,[{t:"Kapat"}]);
+  }
+}
+function donemKar(){
+  if(!G||G.bitti) return; const S=KSX();
+  if(G.tur%4===0) S.yp++;
+  if(S.kani==null&&G.tur%3===0&&(G.sev>=1||G.ulke)) S.kani=Math.floor(Math.random()*KANI.length);
+  for(const y of S.yol.slice()){ y.sad-=2; if(y.sad<20){ S.yol.splice(S.yol.indexOf(y),1); log(`${y.ad} yanından ayrıldı.`); modal(`<h2>${y.ad} ayrıldı</h2><p>İlgisiz kaldığın yoldaşın ${y.rol.toLowerCase()} görevini bıraktı.</p>`); } }
+}
+/* ========== GÖRÜNÜM TEMALARI ========== */
+const TEMALAR={
+ klasik:{ad:"Klasik",v:{}},
+ mavi:{ad:"Okyanus mavisi",v:{"--bg":"#e8f0fb","--soft":"#eef4fc","--line":"#cfdcf0","--red":"#1d5fd1","--red2":"#164aa3"}},
+ gece:{ad:"Gece mavisi",v:{"--bg":"#0e1626","--card":"#16213a","--ink":"#e8eefc","--mut":"#9db0d3","--line":"#27375a","--soft":"#1a2744","--onink":"#0e1626","--red":"#3b82f6","--red2":"#2563eb"}},
+ siyah:{ad:"Siyah",v:{"--bg":"#000","--card":"#111","--ink":"#f2f2f2","--mut":"#9a9a9a","--line":"#2a2a2a","--soft":"#181818","--onink":"#000","--red":"#e30a17","--red2":"#a80812"}},
+ orman:{ad:"Orman yeşili",v:{"--bg":"#e9f2ec","--soft":"#f0f7f2","--line":"#cfe0d5","--red":"#1f7a4d","--red2":"#175c3a"}},
+ bordo:{ad:"Bordo",v:{"--bg":"#f6eeee","--soft":"#faf3f3","--line":"#e6d3d5","--red":"#8a1929","--red2":"#6b1220"}}};
+function temaUygula(k){
+  const t=TEMALAR[k]||TEMALAR.klasik, st=document.documentElement.style;
+  for(const o of ["--bg","--card","--ink","--mut","--line","--soft","--onink","--red","--red2"]) st.removeProperty(o);
+  for(const o in t.v) st.setProperty(o,t.v[o]);
+  const dark=["gece","siyah"].includes(k); st.colorScheme=dark?"dark":"light";
+  try{ localStorage.setItem("siyasetTema",k); }catch(e){}
+}
+function temaPenceresi(){ modal("<h2>🎨 Görünüm</h2><p class=\"mut\">Arayüz rengini seç.</p>",Object.entries(TEMALAR).map(([k,t])=>({t:t.ad,f:()=>{ temaUygula(k); baslangic(); }})).concat({t:"Kapat"})); }
+try{ temaUygula(localStorage.getItem("siyasetTema")||"klasik"); }catch(e){}
 
 /* ========== TARİHÎ ZOR SENARYOLAR (gün gün ilerleyen kriz modu) ========== */
 const KRIZ_KAYIT="siyasetKriz";
@@ -4054,6 +4124,7 @@ function baslangic(){
       ${kayit?'<button id="yedekAl">Kaydı yedekle</button>':""}
       <button id="yedekYukle">Yedekten yükle</button>
       <button id="sesAyar">Ses ayarları</button>
+      <button id="temaBtn">🎨 Görünüm</button>
       <button id="nasil">Nasıl oynanır?</button>
       ${kurulumIstegi?'<button id="kur">Uygulamayı yükle</button>':""}
       <p class="mut">Parti adları gerçektir. Oy oranları, sandalyeler, adaylar ve olaylar kurgudur. Oyunun hiçbir partiyle bağlantısı yoktur.</p>
@@ -4061,7 +4132,7 @@ function baslangic(){
   </main>`;
   if(kayit) $("devam").onclick=()=>{G=kayit;sekme="oyun";seciliIl=null;kuyrukTemizle();ciz();scrollTo(0,0);if(G.skandalAktif)skandalPenceresi();else if(G.kurultay)kurultayPenceresi();else if(G.kamp&&G.kamp.kalan<=0)sandik();};
   $("yeni").onclick=olustur;
-  $("sesAyar").onclick=sesPenceresi;
+  $("sesAyar").onclick=sesPenceresi; $("temaBtn").onclick=temaPenceresi;
   $("senaryo").onclick=senaryoSec; $("yedekYukle").onclick=yedekYukle; if($("yedekAl")) $("yedekAl").onclick=yedekAl;
   if(kurulumIstegi&&$("kur")) $("kur").onclick=()=>{ kurulumIstegi.prompt(); kurulumIstegi=null; $("kur").remove(); };
   $("nasil").onclick=()=>modal(`<h2>Nasıl oynanır?</h2>
