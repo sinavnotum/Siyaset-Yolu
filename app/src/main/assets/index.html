@@ -3592,7 +3592,7 @@ const SENARYO = {
 };
 function senaryoSec(){
   modal(`<h2>Senaryolar</h2><p class="mut">Hazır bir durumdan başla.</p>`,
-    Object.entries(SENARYO).map(([k,x])=>({t:`${x.ad}<small>${x.not}</small>`,f:()=>senaryoZorluk(k)})).concat({t:"Vazgeç"}));
+    [{t:"⏳ Tarihî zor senaryolar<small>Gün gün ilerleyen 11 kriz: deprem, Covid-19, bankacılık krizi, Kıbrıs, 1993 Güneydoğu ve daha fazlası; hepsinde Cumhurbaşkanısın</small>",f:krizMenu}].concat(Object.entries(SENARYO).map(([k,x])=>({t:`${x.ad}<small>${x.not}</small>`,f:()=>senaryoZorluk(k)}))).concat({t:"Vazgeç"}));
 }
 function senaryoZorluk(k){
   modal(`<h2>${SENARYO[k].ad}</h2><p class="mut">Zorluk seç.${yukle()?" Kayıtlı oyunun silinecek.":""}</p>`,
@@ -3606,6 +3606,214 @@ function senaryoBaslat(k,z,parti){
   SENARYO[k].kur(); if(parti) G.parti=parti;
   G.log=[]; log(`Senaryo: ${SENARYO[k].ad}.`); kaydet(); ciz(); scrollTo(0,0);
   modal(`<h2>${SENARYO[k].ad}</h2><p>${SENARYO[k].not}</p>`);
+}
+
+/* ========== TARİHÎ ZOR SENARYOLAR (gün gün ilerleyen kriz modu) ========== */
+const KRIZ_KAYIT="siyasetKriz";
+const KMETRE={h:"Halk güveni",d:"Düzen",z:"Hazine",i:"Dış itibar"};
+const KS=(t,e,s)=>({t,e,s});
+const KO=(g,b,m,s)=>({g,b,m,s});
+const KRIZ={
+ deprem:{ad:"Büyük deprem: ilk 100 gün",gun:100,rol:"Cumhurbaşkanı",not:"Onlarca ili vuran deprem. Kurtarma, barınma, yeniden inşa.",m:{h:55,d:50,z:60,i:50},f:{h:-.12,d:-.08,z:-.2,i:0},o:[
+  KO(1,"İlk saatler","Şiddetli deprem on ili vurdu. Enkaz altında binlerce kişi var.",[KS("Ordu ve tüm kurtarma ekiplerini bölgeye gönder",{d:8,z:-8,h:6},"Ekipler saatler içinde sahadaydı."),KS("Önce durum tespiti yapılsın",{h:-10,d:-4},"Gecikme halkın öfkesine yol açtı."),KS("Uluslararası yardım çağrısı yap",{i:8,h:3,z:-3,d:3},"Yabancı ekipler hızla geldi.")]),
+  KO(3,"Barınma","Yüz binler soğukta açıkta kaldı.",[KS("Çadır kentler kur",{z:-10,h:7},"Çadır kentler hızla kuruldu."),KS("Konteyner kentlere geç",{z:-14,h:9,d:2},"Daha dayanıklı ama pahalı çözüm."),KS("Halktan evlerini açmasını iste",{h:3,d:-4,z:2},"Dayanışma büyüdü, düzen zorlandı.")]),
+  KO(8,"Asayiş söylentileri","Yağma söylentileri yayılıyor.",[KS("Olağanüstü hal ilan et",{d:10,h:-6,i:-4},"Sokaklar sakinleşti, eleştiriler geldi."),KS("Güvenlik güçlerini takviye et",{d:6,z:-4},"Asayiş kontrol altına alındı."),KS("Şeffaf bilgilendirme yap",{h:4,d:2},"Söylentiler yatıştı.")]),
+  KO(20,"Yapı denetimi","Çöken binaların sorumluları sorgulanıyor.",[KS("Sorumlulara soruşturma aç",{h:9,d:-3,i:2},"Adalet beklentisi karşılandı."),KS("İmar affı çıkar",{z:8,h:-12},"Hazine rahatladı, halk öfkelendi."),KS("Bağımsız komisyon kur",{h:5,i:4,z:-4},"Rapor güven verdi.")]),
+  KO(45,"Yeniden inşa finansmanı","Yeniden inşa yüz milyarlar istiyor.",[KS("Dış borç al",{z:18,i:-5,h:2},"Kaynak bulundu, borç arttı."),KS("Ek vergi koy",{z:14,h:-10},"Kaynak sağlandı, tepki doğdu."),KS("Ulusal bağış kampanyası başlat",{z:8,h:4},"Halk kampanyaya sahip çıktı.")]),
+  KO(75,"Kalıcı konutlar","Deprem bölgesinde kalıcı konut zamanı.",[KS("Hızlı toplu konut programı",{h:8,z:-14,d:2},"Anahtarlar teslim edilmeye başlandı."),KS("Yerinde dönüşüm",{h:5,z:-8,i:2},"Yavaş ama sağlam ilerledi."),KS("Ertele, bütçeyi koru",{z:6,h:-9},"Halk bekletildiğini düşündü.")])]},
+ banka:{ad:"Bankacılık krizi: 60 gün",gun:60,rol:"Cumhurbaşkanı",not:"Bankalar çöküyor, kur uçuyor, hazine boş.",m:{h:50,d:60,z:35,i:50},f:{h:-.2,d:0,z:-.1,i:-.05},o:[
+  KO(1,"Mevduat paniği","Vatandaşlar bankalara akın ediyor.",[KS("Mevduatı tam devlet güvencesine al",{z:-14,h:8,i:2},"Panik durdu, hazine yandı."),KS("Bankalara tatil ilan et",{h:-12,d:-4,z:4},"Güven sarsıldı."),KS("Acil likidite sağla",{z:-8,h:5,i:-2},"Kuyruklar azaldı.")]),
+  KO(10,"Kur şoku","Döviz hızla yükseliyor.",[KS("Kuru serbest bırak",{z:-4,h:-8,i:6},"Piyasa kendi dengesini aradı."),KS("Rezervleri sat",{z:-12,h:4,i:2},"Rezervler eridi."),KS("Sermaye kontrolü getir",{z:2,i:-9,d:2},"Yatırımcılar uzaklaştı.")]),
+  KO(25,"IMF görüşmesi","Dış finansman şartlara bağlanıyor.",[KS("Programı kabul et",{z:16,h:-8,i:8},"Kaynak geldi, kemer sıkıldı."),KS("Reddet",{h:6,i:-10,z:-6},"Bağımsızlık vurgusu yapıldı, kaynak kesildi."),KS("Müzakere et",{z:8,h:-3,i:3},"Daha yumuşak şartlar alındı.")]),
+  KO(38,"İşten çıkarmalar","İşsizlik artıyor, sokaklar kalabalık.",[KS("İşsizlik desteği ver",{z:-8,h:8,d:3},"Gerilim düştü."),KS("Eylemleri yasakla",{d:6,h:-9,i:-3},"Sokaklar boşaldı, öfke birikti."),KS("Sendikalarla uzlaş",{h:4,d:4,z:-3},"Ortak mutabakat sağlandı.")]),
+  KO(52,"Bankalar","Bankaların akıbetine karar verme zamanı.",[KS("Zayıf bankaları kapat",{z:6,h:-5,i:5},"Sistem temizlendi."),KS("Hepsini kurtar",{z:-14,h:4},"Kamu kaynağı eridi."),KS("Birleştir ve yeniden yapılandır",{z:-3,h:1,i:3},"Daha dengeli bir çözüm bulundu.")])]},
+ kibris:{ad:"Kıbrıs krizi: 30 gün",gun:30,rol:"Cumhurbaşkanı",not:"Adada darbe, garantör sorumluluğu ve müttefik baskısı.",m:{h:60,d:55,z:50,i:45},f:{h:0,d:-.2,z:-.3,i:-.1},o:[
+  KO(1,"Adada darbe","Adada hükümet devrildi, toplumlar tehdit altında.",[KS("Diplomatik girişim başlat",{i:6,h:-3,d:-3},"Görüşmeler sonuç vermedi."),KS("Garantörlük hakkıyla müdahaleye hazırlan",{h:8,z:-6,i:-4},"Birlikler harekete hazır."),KS("BM'ye başvur",{i:4,h:-4},"Zaman kazanıldı, kamuoyu sabırsızlandı.")]),
+  KO(5,"Müttefik baskısı","Büyük müttefikler müdahaleye karşı.",[KS("Baskıya boyun eğ",{i:8,h:-10},"İttifak korundu, öfke büyüdü."),KS("Kararlı dur",{h:8,i:-8,d:2},"Halk arkanda ama yalnızlaştın."),KS("Gizli pazarlık yap",{i:2,h:-2,z:-2},"Kısmi mutabakat doğdu.")]),
+  KO(12,"Harekât kararı","Kritik karar günü.",[KS("Sınırlı harekât",{h:8,d:4,z:-8,i:-5},"Sınırlı bir bölge güvenceye alındı."),KS("Kapsamlı harekât",{h:12,d:2,z:-14,i:-9},"Büyük başarı, büyük bedel."),KS("Bekle",{h:-10,i:4},"Fırsat kaçtı, halk tepkili.")]),
+  KO(20,"Ateşkes görüşmeleri","Cenevre'de ateşkes masası kuruldu.",[KS("Ateşkesi kabul et",{i:8,h:-4,z:2},"Çatışmalar durdu."),KS("İlerlemeye devam et",{h:6,z:-10,i:-8},"Dünya tepki gösterdi."),KS("Şartlı ateşkes öner",{i:4,h:2,z:-3},"Müzakere sürdü.")]),
+  KO(27,"Ambargo tehdidi","Silah ambargosu gündemde.",[KS("Yerli üretimi hızlandır",{z:-10,h:5},"Dışa bağımlılık azaldı."),KS("Diplomatik açılım yap",{i:7,z:-2},"Yeni ortaklar bulundu."),KS("Sessiz kal",{h:-4,i:-2},"Belirsizlik sürdü.")])]},
+ meclis:{ad:"Meclis'in ilk 100 günü, 1920",gun:100,rol:"Cumhurbaşkanı",not:"İşgal altındaki ülkede yeni bir meclis kurmak.",m:{h:50,d:40,z:30,i:35},f:{h:-.05,d:-.15,z:-.1,i:0},o:[
+  KO(1,"Meclis açılıyor","Her yerden temsilciler Ankara'ya geliyor.",[KS("Yurdun dört yanından temsilci çağır",{h:8,d:2,z:-3},"Meclis geniş bir temsile kavuştu."),KS("Hızlı karar al",{d:6,h:-5},"Kararlar hızlandı, katılım azaldı."),KS("Sembolik tören düzenle",{h:4,i:3,z:-2},"Açılış büyük ses getirdi.")]),
+  KO(15,"İsyan haberleri","İç bölgelerde isyanlar çıkıyor.",[KS("İkna heyetleri gönder",{d:4,h:4,z:-4},"Bazı bölgeler yatıştı."),KS("Askerî tedbir al",{d:9,h:-7,z:-5},"İsyanlar bastırıldı, yaralar derinleşti."),KS("Af ilan et",{h:6,d:-3},"Çoğu silah bıraktı.")]),
+  KO(35,"Cephe ihtiyacı","Cephe silah, yiyecek ve para istiyor.",[KS("Halktan yardım topla",{z:8,h:4,d:-2},"Köylüler kazandı, kendileri yoksuldu."),KS("Zorunlu tedarik uygula",{z:12,h:-9},"Cephe beslendi, halk yoruldu."),KS("Dış destek ara",{z:6,i:5,h:-3},"Gizli yardım geldi.")]),
+  KO(60,"Düzenli ordu","Çeteler yerine düzenli ordu tartışılıyor.",[KS("Düzenli ordu kur",{d:10,z:-10,h:-3},"Disiplin geldi, masraf arttı."),KS("Milis gücünde kal",{d:-2,z:2,h:4},"Yerel destek korundu."),KS("Karma yapı oluştur",{d:5,z:-5},"Geçiş dönemi başladı.")]),
+  KO(85,"Meclis bölünüyor","Gruplar arası gerginlik tırmanıyor.",[KS("Ortak bildiri yayınla",{h:4,d:5},"Birlik sağlandı."),KS("Muhalifleri sustur",{d:4,h:-9,i:-3},"Meclis sessizleşti, güven azaldı."),KS("Gizli oturum yap",{d:6,h:-4},"Kararlar gizlilikle alındı.")])]},
+ buhran:{ad:"Büyük Buhran: 90 gün",gun:90,rol:"Cumhurbaşkanı",not:"Dünya ekonomisi çöküyor, hububat fiyatları dibe vuruyor.",m:{h:55,d:60,z:50,i:50},f:{h:-.18,d:-.05,z:-.15,i:0},o:[
+  KO(1,"Hububat çöküşü","Çiftçi ürünü satamıyor.",[KS("Devlet alım garantisi ver",{z:-10,h:9},"Çiftçi nefes aldı."),KS("İthalata gümrük duvarı ör",{z:5,i:-6,h:3},"Yerli üretim korundu."),KS("Piyasaya bırak",{h:-9,z:3},"Köylü iflasa sürüklendi.")]),
+  KO(18,"İhracat çöküyor","Dış pazarlar kapandı.",[KS("Takas anlaşmaları yap",{i:5,z:-2,h:2},"Mallar takasla satıldı."),KS("Kuru sabitle",{z:-8,h:3},"Fiyatlar öngörülebilir oldu."),KS("Yerli sanayiyi teşvik et",{z:-10,h:6},"Fabrikalar kuruldu.")]),
+  KO(40,"İşsiz kalabalıklar","Şehirlerde işsizler birikiyor.",[KS("Kamu işleri programı başlat",{z:-12,h:9,d:3},"Yollar ve barajlar yapıldı."),KS("Yardım fonu kur",{z:-8,h:6},"En yoksullar desteklendi."),KS("İkamet kısıtlaması getir",{d:5,h:-8},"Şehirler korundu, tepki doğdu.")]),
+  KO(60,"Dış borç ödemesi","Ödeme günü geldi, kasa zayıf.",[KS("Ödemeleri ertele",{z:10,i:-9},"Alacaklılar kızdı."),KS("Borcu öde",{z:-14,i:6,h:-2},"İtibar korundu, kasa eridi."),KS("Yeniden yapılandır",{z:3,i:1},"Vade uzatıldı.")]),
+  KO(80,"Planlı kalkınma","Devlet öncülüğünde plan öneriliyor.",[KS("Beş yıllık plan uygula",{z:-6,h:8,i:2},"Yön belli oldu."),KS("Reddet",{h:-3,z:2},"Fırsat kaçtı."),KS("Kısmi plan yap",{h:3,z:-3},"Temkinli adım atıldı.")])]},
+ anarsi:{ad:"Sokak çatışmaları: 60 gün",gun:60,rol:"Cumhurbaşkanı",not:"Siyasi şiddet kol geziyor, meclis tıkalı, düzen çökmek üzere.",m:{h:45,d:30,z:50,i:50},f:{h:-.2,d:-.3,z:-.05,i:0},o:[
+  KO(1,"Mitingde patlama","Kalabalık bir mitingde patlama oldu.",[KS("Sıkıyönetim ilan et",{d:12,h:-8,i:-5},"Sokaklar boşaldı."),KS("Olağan polis tedbiri al",{d:3,h:2},"Gerilim sürdü."),KS("Tüm tarafları masaya çağır",{h:4,d:4,z:-2},"Ateşkes çağrısı yapıldı.")]),
+  KO(12,"Üniversite işgalleri","Kampüsler çatışma alanı.",[KS("Boşalt",{d:8,h:-6},"Okullar boşaldı."),KS("Müzakere et",{h:5,d:-3},"Öğrenciler yatıştı."),KS("Kapat",{d:6,h:-4,z:-2},"Eğitim aksadı.")]),
+  KO(25,"Meclis tıkanıklığı","Hükümet kurulamıyor.",[KS("Ortak hükümet çağrısı yap",{h:5,d:4,i:2},"Bazı partiler uzlaştı."),KS("Israr et",{d:-5,h:-3},"Tıkanıklık sürdü."),KS("Erken seçime git",{h:6,d:-5},"Seçim gerginliği arttı.")]),
+  KO(38,"Silah kaçakçılığı","Şehirlere silah giriyor.",[KS("Sınır operasyonu yap",{d:8,z:-6,i:2},"Silah sevkiyatı azaldı."),KS("İstihbaratı yenile",{d:5,z:-8},"Daha uzun vadeli çözüm."),KS("Görmezden gel",{d:-8},"Şiddet tırmandı.")]),
+  KO(50,"Genel grev","Sendikalar genel greve çıktı.",[KS("Masaya otur",{h:8,z:-5,d:3},"Anlaşma sağlandı."),KS("Grevi yasakla",{d:6,h:-9},"Grev bastırıldı, öfke arttı."),KS("Zam ver",{h:6,z:-8},"İşçiler işbaşı yaptı.")])]},
+ pandemi:{ad:"Covid-19 salgını: ilk 100 gün",gun:100,rol:"Cumhurbaşkanı",not:"Yeni bir koronavirüs ülkeye girdi. Hastaneler, okullar, ekonomi ve halk senin kararlarına bakıyor.",m:{h:60,d:60,z:55,i:55},f:{h:-.1,d:-.1,z:-.2,i:0},o:[
+  KO(1,"İlk vaka","Yurtdışından dönen bir yolcuda Covid-19 saptandı.",[KS("Sınırları ve uçuşları kapat",{h:-4,z:-8,d:6,i:3},"Giriş çıkışlar durdu, ekonomi sarsıldı."),KS("Bekle ve izle",{h:3,d:-8},"Vakalar kısa sürede çoğaldı."),KS("Bilim Kurulu kur",{h:6,i:4,z:-3},"Kararlar bilimsel zemine oturdu.")]),
+  KO(8,"Okullar ve işyerleri","Vakalar artıyor, okullar ve işyerleri kapatılsın mı?",[KS("Okulları kapat, uzaktan eğitime geç",{d:6,z:-6,h:-2},"Yayılım yavaşladı, öğrenciler eve döndü."),KS("Kademeli sınırlama getir",{d:3,z:-4,h:2},"Dengeli bir yol izlendi."),KS("Açık kal",{z:6,d:-10,h:-4},"Hastaneler hızla doldu.")]),
+  KO(20,"Sokağa çıkma kısıtlaması","Hastaneler yoğun bakım doluluğuyla baş etmeye çalışıyor.",[KS("Hafta sonu tam kapanma ilan et",{d:9,z:-10,h:-3},"Vakalar düştü, esnaf zarar gördü."),KS("65 yaş ve gençlere kısıtlama getir",{d:4,h:2,z:-4},"Risk grupları korundu."),KS("Sadece uyarı yap",{h:2,d:-6},"Uyarılara herkes uymadı.")]),
+  KO(32,"Ekonomik destek","Esnaf, işçi ve kira ödeyemeyenler zor durumda.",[KS("Büyük destek paketi aç",{h:10,z:-14},"Kitleler rahatladı."),KS("Kısa çalışma ödeneği ve vergi ertelemesi",{h:5,z:-8},"İşten çıkarmalar yavaşladı."),KS("Sınırlı destek ver",{h:2,z:-3},"Bazı kesimler dışarıda kaldı.")]),
+  KO(50,"Tıbbi malzeme","Maske, solunum cihazı ve test kiti yetersiz.",[KS("İthal et",{z:-10,h:6,i:3},"Malzeme hızla geldi."),KS("Yerli üret",{z:-12,h:4,i:2,d:2},"Fabrikalar üretim hattına çevrildi."),KS("Yardım gönder ve al",{i:7,z:-4},"Diplomasi malzeme getirdi.")]),
+  KO(70,"Aşı tedariki","Aşı geliştirilmeye başlandı; hangi yolu izleyeceksin?",[KS("Birden fazla ülkeden ön sipariş ver",{z:-12,h:7,i:3},"Aşı sırası güvence altına alındı."),KS("Yerli aşı projesini destekle",{z:-10,h:5,i:4},"Bilim insanları seferber oldu."),KS("Gelişmeleri bekle",{z:4,h:-8,i:-3},"Sıra gecikti.")]),
+  KO(88,"Normalleşme","Vakalar düşüyor; nasıl açılacak?",[KS("Hızlı aç",{z:10,d:-8,h:3},"Ekonomi canlandı, vakalar arttı."),KS("Kontrollü ve aşamalı aç",{d:3,h:2,z:3},"Güvenli bir açılış oldu."),KS("Kısıtlamaları sürdür",{d:5,h:-6,z:-5},"Halk bıktı.")])]},
+ pkk93:{ad:"Güneydoğu krizi, 1993: 60 gün",gun:60,rol:"Cumhurbaşkanı",not:"Terör örgütü PKK'ya karşı mücadele zirvede; ateşkes umutları, pusular, siyasi baskı ve toplumsal gerilim bir arada.",m:{h:50,d:45,z:60,i:45},f:{h:-.12,d:-.22,z:-.1,i:-.03},o:[
+  KO(1,"Ateşkes çağrısı","Örgüt tek taraflı bir ateşkes ilan etti; bir kesim fırsat, bir kesim tuzak diyor.",[KS("Ateşkesi yakından izle, operasyonları sürdür",{d:5,h:-3,i:-2},"Güvenlik güçleri teyakkuzda kaldı."),KS("Siyasi bir çözüm için kapıyı aralık tut",{h:4,i:6,d:-6},"Beklenti yükseldi, sertlik yanlıları tepki gösterdi."),KS("Ateşkesi görmezden gel",{h:2,d:2,i:-4},"Fırsat kullanılmadı.")]),
+  KO(8,"Pusu ve şehit haberleri","Güneydoğu'da yeni bir saldırı haberi ülkeyi sarstı.",[KS("Güvenlik güçlerini takviye et ve sert yanıt ver",{d:8,h:5,i:-5,z:-6},"Bölgede güvenlik arttı, gerilim sürdü."),KS("Soğukkanlı kal, istihbaratı güçlendir",{d:6,h:-4,z:-5},"Daha hedefli bir mücadele başladı."),KS("Ulusal yas ilan et, birlik çağrısı yap",{h:8,d:3},"Toplum bir araya geldi.")]),
+  KO(18,"Köy ve korucu sorunu","Bölgede köylülerin güvenliği ve örgüte destek meselesi gündemde.",[KS("Köy koruculuğunu genişlet",{d:6,h:2,z:-6,i:-4},"Güvenlik arttı, yeni gerilimler doğdu."),KS("Köylülere güvenli bölge ve destek sağla",{h:5,z:-8,i:4,d:3},"Güven oluşmaya başladı."),KS("Mevcut düzeni koru",{d:-2,h:-2},"Sorunlar çözülmeden kaldı.")]),
+  KO(28,"Sınır ötesi tehdit","Örgüt komşu ülkelerdeki kamplardan besleniyor.",[KS("Sınır ötesi operasyon yap",{d:9,h:7,i:-9,z:-10},"Kampların bir kısmı vuruldu, dış tepki geldi."),KS("Komşularla ortak güvenlik anlaşması yap",{i:7,d:4,z:-3},"İşbirliği sağlandı."),KS("Uluslararası forumlara taşı",{i:5,h:-2,d:-2},"Destek geldi ama uzun sürdü.")]),
+  KO(38,"Toplumsal gerilim","Büyük şehirlerde öfke ve ayrımcılık olayları artıyor.",[KS("Halka sükunet çağrısı yap",{h:6,d:4},"Gerilim bir miktar düştü."),KS("Ayrımcılık yapanlara karşı yasal işlem başlat",{d:5,h:2,i:3},"Hukuk güvencesi hissedildi."),KS("Olaylara müdahale etme",{d:-8,h:-5},"Gerilim büyüdü.")]),
+  KO(48,"Kalıcı çözüm arayışı","Bölge için kalkınma, kimlik hakları ve güvenlik birlikte tartışılıyor.",[KS("Bölge kalkınma paketi aç",{z:-14,h:7,d:3,i:3},"Yatırımlar ve işler arttı."),KS("Kültürel ve dil haklarını genişlet",{h:-3,i:8,d:2},"Uluslararası itibar yükseldi, tartışma başladı."),KS("Yalnızca güvenlik önlemlerine odaklan",{d:7,h:2,i:-5,z:-4},"Kısa vadeli sakinlik sağlandı.")]),
+  KO(55,"Meclis ve kamuoyu","Meclis'te sert tartışmalar yaşanıyor.",[KS("Meclis'te ortak bir güvenlik ve kalkınma bildirisi hazırla",{h:6,d:4,i:3},"Geniş bir uzlaşı çıktı."),KS("Muhalefeti suçla",{h:3,d:-3,i:-2},"Kutuplaşma arttı."),KS("Kamuoyuna şeffaf bilgilendirme yap",{h:5,i:3},"Güven arttı.")])]},
+ multeci:{ad:"Mülteci akını: 60 gün",gun:60,rol:"Cumhurbaşkanı",not:"Sınırdan yüz binlerce kişi geliyor.",m:{h:55,d:55,z:50,i:50},f:{h:-.2,d:-.15,z:-.2,i:0},o:[
+  KO(1,"Sınıra yığılma","Sınırda büyük bir kalabalık birikti.",[KS("Kapıları aç",{h:-5,i:9,z:-8,d:-3},"İnsani itibarın arttı, yük ağırlaştı."),KS("Kontrollü kabul et",{h:2,i:3,z:-4,d:2},"Dengeli bir yol izlendi."),KS("Sınırı kapat",{h:6,i:-10,d:3},"Kamuoyu destekledi, dünya eleştirdi.")]),
+  KO(12,"Kamp kapasitesi","Kamplar doldu.",[KS("Yeni kamplar kur",{z:-10,d:4,h:2},"Yeni kamplar açıldı."),KS("BM yardımı iste",{z:4,i:4},"Uluslararası destek geldi."),KS("Şehirlere dağıt",{d:-5,h:-4,z:-4},"Yerel gerilimler arttı.")]),
+  KO(25,"Yerel gerilimler","Mahallelerde gerginlik tırmanıyor.",[KS("Uyum programı başlat",{z:-8,h:4,d:4},"Toplum bir miktar ısındı."),KS("Polis tedbirlerini artır",{d:6,h:-3},"Olaylar bastırıldı."),KS("Kamuoyu kampanyası yap",{h:3,z:-2,d:2},"Dil yumuşadı.")]),
+  KO(40,"AB ile pazarlık","Avrupa maddi destek önerdi.",[KS("Anlaşmayı kabul et",{z:12,i:3,h:-5},"Kaynak geldi."),KS("Reddet",{h:6,i:-7},"Bağımsız duruş vurgulandı."),KS("Şartlı kabul et",{z:6,h:-1,i:1},"Daha iyi şartlar alındı.")]),
+  KO(52,"Çalışma izni","Yeni gelenler çalışmak istiyor.",[KS("İzin ver",{z:8,h:-6,d:3},"Ekonomi büyüdü, tepki doğdu."),KS("Verme",{h:3,z:-4,d:-4},"Kayıt dışılık arttı."),KS("Sektörel izin ver",{z:4,h:-2,d:2},"Orta yol bulundu.")])]},
+ yangin:{ad:"Orman yangınları: 30 gün",gun:30,rol:"Cumhurbaşkanı",not:"Aynı anda onlarca noktada yangın var.",m:{h:55,d:55,z:50,i:50},f:{h:-.25,d:-.1,z:-.2,i:0},o:[
+  KO(1,"Çok noktada yangın","Yüzlerce hektar yanıyor.",[KS("Tüm filoyu seferber et",{d:7,z:-8,h:4},"Ekipler her yere yetişemedi ama büyük çaba verildi."),KS("Yerel yönetimlere bırak",{h:-8,d:-4},"Koordinasyon eksikliği öfke yarattı."),KS("Ordudan destek iste",{d:8,h:3,z:-5},"Askerî helikopterler devreye girdi.")]),
+  KO(6,"Tahliye","Köyler ve tatil bölgeleri tehdit altında.",[KS("Zorunlu tahliye yap",{d:6,h:-4},"Can kaybı önlendi."),KS("Gönüllü tahliye çağrısı yap",{h:2,d:-4},"Bazıları kalmayı seçti."),KS("Konaklama ayarlayarak ikna et",{z:-6,h:5,d:3},"Tahliye sorunsuz geçti.")]),
+  KO(12,"Hava aracı eksikliği","Uçak ve helikopter yetersiz.",[KS("Yurtdışından kirala",{z:-10,i:4,d:4},"Yeni uçaklar geldi."),KS("Uluslararası yardım iste",{i:6,z:-3},"Dost ülkeler destek verdi."),KS("Yerli üretimi hızlandır",{z:-8,h:4},"Uzun vadeli yatırım başladı.")]),
+  KO(19,"Zarar gören köyler","Köylüler evsiz ve işsiz kaldı.",[KS("Tam tazminat öde",{z:-10,h:9},"Köylüler rahatladı."),KS("Düşük faizli kredi ver",{z:-4,h:4},"Kısmi destek sağlandı."),KS("Sessiz kal",{h:-8},"Tepkiler sosyal medyada büyüdü.")]),
+  KO(26,"Yeniden ağaçlandırma","Yanan alanlar yeniden yeşillendirilmeli.",[KS("Ulusal seferberlik başlat",{z:-6,h:6,i:2},"Milyonlarca fidan dikildi."),KS("İhaleyle yaptır",{z:-7,h:1},"İş yavaş ilerledi."),KS("Ertele",{h:-4,z:3},"Öfke sürdü.")])]},
+ kurak:{ad:"Büyük kuraklık: 90 gün",gun:90,rol:"Cumhurbaşkanı",not:"Barajlar boşalıyor, tarla kuruyor, fiyatlar fırlıyor.",m:{h:55,d:55,z:55,i:50},f:{h:-.18,d:-.08,z:-.12,i:0},o:[
+  KO(1,"Baraj seviyeleri","Barajlar kritik seviyeye indi.",[KS("Su kısıtı getir",{h:-6,d:3,z:2},"Halk kısıta uydu, tepki doğdu."),KS("Tasarruf kampanyası yap",{h:3,z:-3},"Tüketim bir miktar azaldı."),KS("Tarımı önceliklendir",{h:2,z:-4,d:-2},"Şehirler susuz kalma riskiyle karşılaştı.")]),
+  KO(20,"Çiftçi eylemi","Çiftçiler traktörlerle yollara çıktı.",[KS("Destek ödemesi yap",{z:-10,h:8},"Çiftçiler eve döndü."),KS("Tarım sigortası getir",{z:-6,h:5,d:2},"Orta vadeli çözüm sağlandı."),KS("İthalatla gideri karşıla",{z:-8,h:-3,i:2},"Raflar doldu, çiftçi kızdı.")]),
+  KO(40,"Gıda fiyatları","Ekmek ve sebze fiyatları fırladı.",[KS("Tavan fiyat uygula",{h:8,z:-4,d:-2},"Fiyatlar kontrol altına alındı."),KS("İthalat gümrüğünü indir",{h:4,z:-6},"Rafları ithal ürün doldurdu."),KS("Stokları halka dağıt",{h:6,z:-8,d:3},"Kuyruklar yatıştı.")]),
+  KO(60,"Kentlere göç","Köylüler şehirlere akıyor.",[KS("Destek merkezleri aç",{z:-8,h:5,d:3},"Yeni gelenler barındırıldı."),KS("Göçü sınırla",{d:5,h:-6},"Gerilim arttı."),KS("İşe yerleştirme programı yap",{z:-6,h:4,d:2},"Emek piyasası canlandı.")]),
+  KO(80,"Kalıcı su projesi","Bir daha yaşanmaması için büyük yatırım şart.",[KS("Büyük baraj yap",{z:-14,h:8,i:2},"Uzun vadeli güvence sağlandı."),KS("Arıtma ve geri kazanım kur",{z:-10,h:5,i:3,d:2},"Akıllı çözüm hayata geçti."),KS("Ertele",{z:3,h:-8},"Halk geleceğe güvenemedi.")])]}
+};
+/* Senaryoya özel arayüz: etkilenen iller, eylemler, gösterge adları */
+const TUM="*";
+const KEK={
+ deprem:{ik:"🏚️",L:["Halk güveni","Kurtarma ve düzen","Hazine","Dış yardım"],il:["Kahramanmaraş","Hatay","Gaziantep","Malatya","Adıyaman","Osmaniye","Adana","Diyarbakır","Şanlıurfa","Kilis","Elazığ"],sf:.35,
+  a:[["🚁 Arama kurtarma ekibi gönder",{d:2,z:-2,s:-3}],["⛺ Barınma alanı kur",{h:2,z:-3,s:-2}],["🍞 Gıda ve su dağıt",{h:2,z:-2}],["🌐 Dış yardım iste",{i:3,z:1,s:-1}],["🏗️ Altyapıyı onar",{d:1,z:-3,s:-3}]]},
+ banka:{ik:"🏦",L:["Halk güveni","Düzen","Hazine","Yatırımcı güveni"],il:["İstanbul","Ankara","İzmir","Bursa","Kocaeli"],sf:.3,
+  a:[["🏦 Bankalara likidite ver",{z:-3,h:2,s:-3}],["📉 Kuru dengele",{z:-3,i:2,s:-2}],["🤝 Sendikalarla görüş",{h:2,d:2}],["🌍 Yabancı yatırımcıyla görüş",{i:3,h:-1}],["✂️ Kamu harcamasını kıs",{z:3,h:-2,s:-1}]]},
+ kibris:{ik:"🎖️",L:["Halk desteği","Askerî hazırlık","Hazine","Diplomatik güç"],il:["Mersin","Antalya","Hatay","Adana","Muğla"],sf:.2,
+  a:[["📞 Müttefiklerle görüş",{i:3,h:-1}],["🚢 Donanmayı hazırla",{d:3,z:-3,s:-1}],["🗳️ Meclis'te destek topla",{h:3}],["📡 İstihbaratı güçlendir",{d:2,z:-2,s:-2}],["🕊️ BM'ye girişim yap",{i:3,s:-1}]]},
+ meclis:{ik:"🏛️",L:["Halk desteği","Cephe düzeni","Hazine","Dış destek"],il:["Ankara","Eskişehir","Kütahya","Afyonkarahisar","Sivas","Amasya","Konya","İzmir","Balıkesir","Çorum","Tokat","Yozgat"],sf:.2,
+  a:[["📜 Meclis kararı çıkar",{h:2,d:1}],["🐎 Cepheye ikmal gönder",{d:3,z:-2,s:-2}],["📣 Köy köy halka seslen",{h:3,z:-1}],["✉️ Dış destek için mektup yaz",{i:3,z:1}],["🤝 İsyancılarla ikna görüşmesi",{d:2,h:1,s:-2}]]},
+ buhran:{ik:"📉",L:["Halk refahı","Düzen","Hazine","Dış ticaret"],il:["Konya","Ankara","Adana","Şanlıurfa","Eskişehir","Çorum","Yozgat","Aksaray","Diyarbakır","Edirne","Tekirdağ","Samsun"],sf:.3,
+  a:[["🌾 Çiftçiden alım yap",{h:2,z:-3,s:-2}],["🏭 Fabrika kurdur",{z:-3,i:1,s:-3}],["🛤️ Kamu işleri başlat",{h:2,d:1,z:-3,s:-1}],["🚢 Takas anlaşması yap",{i:3,z:1}],["💱 Kur ve para politikası düzenle",{z:2,h:-1,s:-1}]]},
+ anarsi:{ik:"🔥",L:["Halk güveni","Sokak düzeni","Hazine","Dış itibar"],il:["İstanbul","Ankara","İzmir","Adana","Bursa","Kahramanmaraş","Malatya","Çorum","Sivas","Tokat","Erzurum","Gaziantep"],sf:.25,
+  a:[["👮 Emniyeti takviye et",{d:3,z:-2,s:-2}],["🕵️ İstihbarat operasyonu",{d:2,z:-2,s:-3}],["🤝 Partilerle uzlaşma görüşmesi",{h:2,d:1}],["📻 Halka sükunet çağrısı",{h:2,s:-1}],["🎓 Üniversitelerle görüş",{d:1,h:1,s:-1}]]},
+ pandemi:{ik:"🦠",L:["Halk güveni","Toplum düzeni","Hazine","Dış işbirliği"],il:["İstanbul","Ankara","İzmir","Bursa","Kocaeli","Konya","Gaziantep"],sf:.5,
+  a:[["🏥 Hastane kapasitesi artır",{d:2,z:-3,s:-3}],["💉 Test ve temas takibi yap",{d:2,z:-2,s:-3}],["😷 Maske ve ilaç tedarik et",{h:1,z:-2,i:1,s:-2}],["📺 Halka bilgilendirme yap",{h:3}],["🧪 Aşı çalışmalarını destekle",{z:-3,i:2,s:-1}]]},
+ pkk93:{ik:"🛡️",L:["Halk desteği","Bölge güvenliği","Hazine","Uluslararası itibar"],il:["Diyarbakır","Mardin","Şırnak","Hakkâri","Siirt","Batman","Bitlis","Bingöl","Tunceli","Van","Muş","Şanlıurfa","Elazığ"],sf:.1,
+  a:[["🛡️ Güvenlik güçlerini takviye et",{d:3,z:-2,s:-2}],["🕵️ İstihbarat çalışması yap",{d:2,z:-2,s:-3}],["🏘️ Köylere destek ver",{h:2,z:-2,i:1,s:-1}],["🏗️ Bölge yatırımı başlat",{h:1,z:-3,s:-2}],["⚖️ Hukuk ve insan hakları denetimi",{i:3,d:-1}]]},
+ multeci:{ik:"🧳",L:["Halk desteği","Kamu düzeni","Hazine","Dış itibar"],il:["Hatay","Gaziantep","Şanlıurfa","Kilis","Mardin","Osmaniye","Adana","Mersin","İstanbul"],sf:.2,
+  a:[["⛺ Kamp kapasitesini artır",{d:2,z:-3,s:-3}],["🍲 Gıda ve sağlık hizmeti ver",{h:1,z:-2,i:2,s:-2}],["🌐 BM ve AB'den destek iste",{z:2,i:2}],["🏫 Uyum ve eğitim programı yap",{h:1,z:-2,s:-2}],["📢 Yerel halkla görüş",{h:3}]]},
+ yangin:{ik:"🔥",L:["Halk güveni","Söndürme düzeni","Hazine","Dış yardım"],il:["Muğla","Antalya","Aydın","Mersin","Adana","Osmaniye","Manisa","İzmir","Çanakkale","Denizli","Isparta","Balıkesir"],sf:.1,
+  a:[["🚒 İtfaiye ve ekip gönder",{d:2,z:-2,s:-3}],["🚁 Hava filosunu kullan",{d:2,z:-3,s:-3}],["🏘️ Tahliyeyi organize et",{h:2,d:1}],["🌐 Dış yardım iste",{i:3,s:-1}],["🌲 Zarar gören köylere yardım et",{h:3,z:-3}]]},
+ kurak:{ik:"🌵",L:["Halk güveni","Düzen","Hazine","Dış itibar"],il:["Konya","Ankara","Aksaray","Karaman","Niğde","Kayseri","Şanlıurfa","Mardin","Diyarbakır","Eskişehir","Çorum","Kırşehir","Kırıkkale","Nevşehir"],sf:.3,
+  a:[["💧 Su tasarrufu kampanyası",{h:1,s:-2}],["🚚 Tankerle su dağıt",{h:2,z:-2,s:-2}],["🌾 Çiftçiye destek öde",{h:2,z:-3}],["🏗️ Su projesi başlat",{z:-3,s:-3}],["🛒 Gıda ithal et",{h:1,z:-2,i:1,s:-1}]]}
+};
+const KGEN=["💰 Ek kaynak bul",{z:8,h:-2,i:-2}];
+const KTERIM={deprem:"deprem bölgesi",banka:"ekonomik kriz",kibris:"Kıbrıs krizi",meclis:"mücadele",buhran:"buhran",anarsi:"şiddet olayları",pandemi:"salgın",pkk93:"güvenlik krizi",multeci:"göç dalgası",yangin:"yangın felaketi",kurak:"kuraklık"};
+const KGUN=[
+ ["Basın soruları","Gazeteciler {k} konusunda yönetimini sorguluyor.",[["Şeffaf bir açıklama yap",{h:3},"Açıklaman güven verdi."],["Sert yanıt ver",{h:-2,d:1},"Tartışma büyüdü."],["Görmezden gel",{h:-3},"Sessizliğin yanlış yorumlandı."]]],
+ ["Muhalefet eleştirisi","Muhalefet {k} yönetimini sert eleştirdi.",[["Uzlaşma çağrısı yap",{h:2,d:1},"Bazı muhalifler masaya oturdu."],["Karşı saldırıya geç",{h:1,d:-2},"Kutuplaşma arttı."],["Sessiz kal",{h:-1},"Eleştiriler sürdü."]]],
+ ["Bakanlar arası anlaşmazlık","İki bakan {k} konusunda farklı açıklamalar yaptı.",[["Ortak açıklama yaptır",{d:2,h:1},"Koordinasyon sağlandı."],["Birini görevden al",{d:-1,h:1,i:-1},"Kabinede gerilim yükseldi."],["Yok say",{d:-3},"Karmaşa sürdü."]]],
+ ["Bürokratik gecikme","Kritik yardım ve karar dosyaları bürokraside bekliyor.",[["Kırmızı bandı kaldır",{d:2,s:-2},"İşler hızlandı."],["Denetim başlat",{d:1,z:-1},"Süreç yavaş ama kontrollü."],["Beklet",{d:-2,s:2},"Gecikme sorunu büyüttü."]]],
+ ["Yerel yöneticiler","Yerel yöneticiler {k} için ek kaynak istiyor.",[["Kaynak ayır",{h:3,z:-3},"Yerel destek arttı."],["Kısmen karşıla",{h:1,z:-1},"Taleplerin yarısı karşılandı."],["Reddet",{h:-3,z:2},"Yöneticiler tepki gösterdi."]]],
+ ["Dış basın","Yabancı basın {k} haberlerini manşetine taşıdı.",[["Yabancı gazetecileri davet et",{i:3,h:-1},"Şeffaflık itibar kazandırdı."],["Resmî açıklama yap",{i:1},"Mesafeli bir ton yakalandı."],["Erişimi kısıtla",{i:-3,d:1},"Tepki çekti."]]],
+ ["Dezenformasyon","Sosyal medyada {k} hakkında asılsız haberler yayılıyor.",[["Doğrulama sayfası aç",{h:2,d:1},"Yalanlar sönümlendi."],["Yayıncılara baskı yap",{d:1,h:-3,i:-1},"Sansür tartışması çıktı."],["Önemseme",{h:-2,d:-1},"Söylentiler büyüdü."]]],
+ ["Gönüllüler ve STK'lar","Yüzlerce gönüllü ve dernek yardım etmek istiyor.",[["Koordinasyon merkezi kur",{h:3,s:-2,z:-1},"Yardımlar düzene girdi."],["Kendi başlarına bırak",{h:1,d:-1},"Dağınık ama istekli çalıştılar."],["İzin verme",{h:-3},"Gönüllüler hayal kırıklığına uğradı."]]],
+ ["Yolsuzluk iddiası","Yardım ve ihale süreçlerinde yolsuzluk iddiası çıktı.",[["Soruşturma başlat",{h:3,d:1,z:-1},"Adalet mesajı verildi."],["İddiayı yalanla",{h:-1,d:-1},"Güven zedelendi."],["Gizli tut",{h:-4,d:-2},"İddialar sızdı."]]],
+ ["Halk gösterisi","Başkentte bir grup, {k} yönetimini protesto ediyor.",[["Heyetle görüş",{h:3,d:1},"Gerilim düştü."],["Polisle dağıt",{d:2,h:-3},"Sokaklar boşaldı, öfke arttı."],["Görmezden gel",{h:-2,d:-1},"Eylem büyüdü."]]],
+ ["Uzman uyarısı","Uzmanlar {k} konusunda yeni bir tehlikeye dikkat çekti.",[["Önlem paketi aç",{s:-3,z:-3},"Risk azaldı."],["İzle ve hazırlan",{s:-1,z:-1},"Hazırlık yapıldı."],["Abartılı bul",{s:3,h:-1},"Uyarı doğru çıktı."]]],
+ ["Beklenmedik destek","Bir iş insanı büyük bir yardım bağışı yapmak istiyor.",[["Kabul et, açıkça duyur",{z:4,h:2},"Destek halkı sevindirdi."],["Şartlı kabul et",{z:3,i:1},"Pazarlık yapıldı."],["Reddet",{h:1,z:-1},"İlkeli duruş sergilendi."]]],
+ ["Sağlık ve moral","Çalışan ekipler yorgun ve moralsiz.",[["Dinlenme ve ödül planı yap",{d:2,z:-2},"Ekipler toparlandı."],["Vardiyaları sıklaştır",{s:-1,d:-2},"Yorgunluk arttı."],["Konuşma yap",{d:1,h:1},"Moral biraz yükseldi."]]],
+ ["Komşu ülke","Komşu ülkelerden ortak çalışma teklifi var.",[["Kabul et",{i:3,z:-1},"İşbirliği başladı."],["Şart öne sür",{i:1,h:1},"Müzakere sürdü."],["Reddet",{i:-3,h:1},"İlişkiler soğudu."]]]
+];
+let KD=null;
+const kSinir=v=>Math.max(0,Math.min(100,v));
+function kKaydet(){ try{ localStorage.setItem(KRIZ_KAYIT,JSON.stringify(KD)); }catch(e){} }
+function kYukle(){ try{ const v=JSON.parse(localStorage.getItem(KRIZ_KAYIT)); return v&&KRIZ[v.id]&&v.s!=null&&(v.pend||!v.bitti)?v:null; }catch(e){ return null; } }
+function krizMenu(){
+  const kayit=kYukle();
+  modal(`<h2>Tarihî zor senaryolar</h2><p class="mut">Her gün bir olay çıkar; kararını verir, 3 eylem yapar, günü bitirirsin.</p>`,
+    (kayit&&!kayit.bitti?[{t:`Devam et<small>${KRIZ[kayit.id].ad}, gün ${kayit.gun}</small>`,f:()=>{KD=kayit;kEkran();}}]:[])
+    .concat(Object.entries(KRIZ).map(([k,x])=>({t:`${KEK[k].ik} ${x.ad}<small>${x.not}</small>`,f:()=>krizBaslat(k)})))
+    .concat({t:"Vazgeç"}));
+}
+function kOlayUret(){
+  const x=KRIZ[KD.id], o=x.o[KD.idx];
+  if(o&&KD.gun>=o.g){ KD.pend={key:1,b:o.b,m:o.m,s:o.s.map(c=>({t:c.t,e:c.e,s:c.s}))}; return; }
+  KD.gk=KD.gk||[]; if(KD.gk.length>=KGUN.length) KD.gk=[];
+  let i; do{ i=Math.floor(Math.random()*KGUN.length); }while(KD.gk.includes(i)); KD.gk.push(i);
+  const g=KGUN[i], t=KTERIM[KD.id];
+  KD.pend={b:g[0],m:g[1].replace("{k}",t),s:g[2].map(c=>({t:c[0],e:c[1],s:c[2]}))};
+}
+function krizBaslat(id){
+  const x=KRIZ[id]; KD={id,gun:1,idx:0,m:Object.assign({},x.m),s:70,ap:3,uses:{},gk:[],pend:null,bitti:null,metin:`<b>${x.rol}</b> olarak göreve başlıyorsun. ${x.not}`}; kOlayUret(); kKaydet(); kEkran();
+}
+function kMetreler(){
+  const e=KEK[KD.id], bar=(ad,v,ters)=>{const r=Math.round(v), iyi=ters?100-r:r;
+    return `<div><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${ad}</span><b>${r}</b></div><div style="height:8px;border-radius:4px;background:rgba(128,128,128,.25);overflow:hidden"><div style="height:100%;width:${r}%;background:${iyi<25?"#dc2626":iyi<50?"#d97706":"#16a34a"}"></div></div></div>`;};
+  return `<div style="display:grid;gap:6px;margin:10px 0">${["h","d","z","i"].map((k,i)=>bar(e.L[i],KD.m[k])).join("")}${bar("Kriz şiddeti",KD.s,true)}</div>`;
+}
+function kHarita(){
+  const e=KEK[KD.id], sd=KD.s/100;
+  const yol=Object.entries(SINIR).map(([il,[d]])=>{
+    const w=e.il.includes(il)?1:(e.sf||0), t=Math.min(1,w*sd*1.15);
+    const renk=`rgb(${Math.round(213-34*t)},${Math.round(217-189*t)},${Math.round(227-199*t)})`;
+    return `<path d="${d}" fill="${renk}" stroke="#fff" stroke-width="1"><title>${esc(il)}</title></path>`;
+  }).join("");
+  return `<div class="mapwrap"><svg viewBox="0 0 1000 ${HARITA_Y}" style="width:100%" role="img" aria-label="Krizin etkilediği iller">${yol}</svg></div><p class="mut">Kırmızı bölgeler krizden etkilenen illerdir; koyulaştıkça kriz şiddetleniyor.</p>`;
+}
+function kEkran(){
+  const x=KRIZ[KD.id], e=KEK[KD.id], o=KD.pend, olay=!KD.bitti&&o;
+  let g;
+  if(KD.bitti){
+    const ort=Math.round((KD.m.h+KD.m.d+KD.m.z+KD.m.i+(100-KD.s))/5);
+    const kazan=KD.bitti!=="cokus"&&ort>=50;
+    const karne=(kazan?"🏆 KAZANDIN":"💀 KAYBETTİN")+`<br><small>${KD.bitti==="cokus"?"Kriz kontrolden çıktı, görevden düştün.":ort>=70?"Tarihe geçtin: ülke krizi güçlü atlattı.":kazan?"Ülke krizi atlattı ama yaralar kaldı.":"Süre doldu ama ülke krizden ağır yara aldı."}</small>`;
+    g=`<p>${KD.metin||""}</p>${kHarita()}${kMetreler()}<h2>${karne}</h2><p class="mut">Ortalama puan: ${ort}</p>
+      <button class="btn-red" id="kTekrar">Tekrar dene</button><button id="kMenu">Senaryolar</button><button id="kAna">Ana menü</button>`;
+  } else if(olay){
+    g=`<p class="mut">${KD.metin||""}</p><h2>Gün ${KD.gun}: ${o.b}</h2><p>${o.m}</p>${kHarita()}${kMetreler()}${o.s.map((s,i)=>`<button class="wide" data-k="${i}">${s.t}</button>`).join("")}`;
+  } else {
+    const acts=e.a.concat([KGEN]);
+    g=`<p class="mut">${KD.metin||""}</p>${kHarita()}${kMetreler()}<h3>Bugünkü eylemler <small>(${KD.ap} hak kaldı)</small></h3>
+      ${acts.map((a,i)=>`<button class="wide" data-a="${i}" ${KD.ap<1?"disabled":""}>${a[0]}</button>`).join("")}
+      <button class="btn-red" id="kBitir">Günü bitir</button><button id="kCik">Menüye dön</button>`;
+  }
+  $("app").innerHTML=`<main class="menu"><div class="sheet"><div><p class="mut">${e.ik} ${x.ad} · Gün ${KD.gun}/${x.gun}</p>${g}</div></div></main>`;
+  document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>kKarar(Number(b.dataset.k)));
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>kEylem(Number(b.dataset.a)));
+  const bag=(id,f)=>{ if($(id)) $(id).onclick=f; };
+  bag("kBitir",()=>kGun(1)); bag("kCik",baslangic); bag("kAna",baslangic);
+  bag("kMenu",()=>{ baslangic(); krizMenu(); }); bag("kTekrar",()=>krizBaslat(KD.id));
+  if(KD.bitti) kKaydet();
+}
+function kUygula(e){ for(const k in e){ if(k==="s") KD.s=kSinir(KD.s+e[k]); else KD.m[k]=kSinir(KD.m[k]+e[k]); } }
+function kCokus(){ return ["h","d","z","i"].some(k=>KD.m[k]<=0)||KD.s>=100; }
+function kEylem(i){
+  if(KD.ap<1||KD.bitti||KD.pend) return;
+  const a=KEK[KD.id].a.concat([KGEN])[i], u=KD.uses[i]||0, f=1/(1+u*.08); /* tekrar ettikçe etki azalır */
+  const e={}; for(const k in a[1]) e[k]=(a[1][k]>0?a[1][k]*f:a[1][k])*.5;
+  kUygula(e); KD.uses[i]=u+1; KD.ap--; KD.metin=`${a[0]} uygulandı.`;
+  if(kCokus()) KD.bitti="cokus"; kKaydet(); kEkran();
+}
+function kKarar(i){
+  const o=KD.pend; if(!o||KD.bitti) return;
+  const s=o.s[i]; kUygula(s.e); if(o.key){ KD.s=kSinir(KD.s-(s.e.h>0||s.e.d>0?4:-3)); KD.idx++; } KD.pend=null; KD.metin=s.s;
+  if(kCokus()) KD.bitti="cokus"; kKaydet(); kEkran();
+}
+/* Günler ilerler: her gün göstergeler aşınır, kriz şiddeti sürer; kritik günde durur */
+function kGun(){
+  const x=KRIZ[KD.id];
+  KD.gun++; KD.ap=3; KD.uses={};
+  for(const k in x.f) KD.m[k]=kSinir(KD.m[k]+x.f[k]*(k==="z"?.4:2.4));
+  KD.s=kSinir(KD.s+1.1);
+  if(kCokus()) KD.bitti="cokus"; else if(KD.gun>x.gun) KD.bitti="son";
+  if(!KD.bitti){ kOlayUret(); KD.metin=""; }
+  kKaydet(); kEkran();
 }
 
 /* ========== MÜZİK VE SESLER (fon müziği muzik.mp3, efektler kodla üretilir) ========== */
@@ -3644,25 +3852,27 @@ function fonCal(){
 /* Fon müziği: muzik.mp3 ilk girişte bir kez indirilip cihazda saklanır (Cache API); sonraki açılışlarda internetsiz çalar.
    İndirme bitene kadar sessiz kalınır; dosya alınamazsa kodla üretilen ezgi devreye girer. */
 let muzikDosya=null, muzikHata=false, muzikUrl=null, muzikYukleniyor=false;
+/* Kayıtlı kopya varsa onu kullanır; yoksa müziği hemen akıtarak çalar ve arka planda cihaza kaydeder */
 async function muzikYukle(){
   if(muzikUrl||muzikYukleniyor||muzikHata) return; muzikYukleniyor=true;
-  try{
-    let y=null, c=null;
-    try{ if(window.caches){ c=await caches.open("siyaset-muzik-v1"); y=await c.match("muzik.mp3"); } }catch(e){}
-    if(!y){ y=await fetch("muzik.mp3"); if(!y.ok) throw 0; if(c){ try{ await c.put("muzik.mp3",y.clone()); }catch(e){} } }
-    muzikUrl=URL.createObjectURL(await y.blob());
-  }catch(e){ muzikHata=true; }
+  let c=null;
+  try{ if(window.caches){ c=await caches.open("siyaset-muzik-v1"); const y=await c.match("muzik.mp3"); if(y) muzikUrl=URL.createObjectURL(await y.blob()); } }catch(e){}
+  if(!muzikUrl){ muzikUrl="muzik.mp3"; if(c) fetch("muzik.mp3").then(y=>{ if(y.ok) c.put("muzik.mp3",y); }).catch(()=>{}); }
   muzikYukleniyor=false; fonAyarla();
 }
+function muzikYedek(){
+  if(muzikUrl!=="muzik.mp3"){ muzikUrl="muzik.mp3"; if(muzikDosya){ muzikDosya.src=muzikUrl; fonAyarla(); } }
+  else { muzikHata=true; fonAyarla(); }
+}
 function muzikNesne(){
-  if(!muzikDosya){ muzikDosya=new Audio(muzikUrl); muzikDosya.loop=true; muzikDosya.onerror=()=>{ muzikHata=true; fonAyarla(); }; }
+  if(!muzikDosya){ muzikDosya=new Audio(muzikUrl); muzikDosya.loop=true; muzikDosya.preload="auto"; muzikDosya.onerror=muzikYedek; }
   muzikDosya.volume=ses.seviye; return muzikDosya;
 }
 function fonAyarla(){
   const calsin=ses.muzik&&AC&&!document.hidden;
   if(calsin&&!muzikUrl&&!muzikHata) muzikYukle();
   const dosya=calsin&&!muzikHata&&muzikUrl;
-  if(dosya){ const m=muzikNesne(); if(m.paused){ const p=m.play(); if(p&&p.catch) p.catch(()=>{}); } }
+  if(dosya){ const m=muzikNesne(); if(m.paused){ const p=m.play(); if(p&&p.catch) p.catch(e=>{ if(e&&e.name!=="NotAllowedError") muzikYedek(); }); } /* izin verilmezse sonraki dokunuşta yeniden denenir */ }
   else if(muzikDosya&&!muzikDosya.paused) muzikDosya.pause();
   const kod=calsin&&muzikHata;
   if(kod&&!fonZaman){ fonSira=AC.currentTime+.1; fonZaman=setInterval(fonCal,250); fonCal(); }
@@ -3698,6 +3908,7 @@ document.addEventListener("click",o=>{
   fonAyarla();
   if(o.target.closest&&o.target.closest("button")) cal("tik");
 },true);
+["pointerdown","touchend","keydown"].forEach(o=>document.addEventListener(o,()=>{ if(ses.muzik&&sesHazir()) fonAyarla(); },true));
 document.addEventListener("visibilitychange",()=>{ if(!AC) return; if(document.hidden) AC.suspend(); else AC.resume(); fonAyarla(); });
 
 /* ========== ANA MENÜ VE KARAKTER ========== */
