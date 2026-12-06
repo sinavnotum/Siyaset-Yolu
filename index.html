@@ -3686,75 +3686,112 @@ const KRIZ={
   KO(60,"Kentlere göç","Köylüler şehirlere akıyor.",[KS("Destek merkezleri aç",{z:-8,h:5,d:3},"Yeni gelenler barındırıldı."),KS("Göçü sınırla",{d:5,h:-6},"Gerilim arttı."),KS("İşe yerleştirme programı yap",{z:-6,h:4,d:2},"Emek piyasası canlandı.")]),
   KO(80,"Kalıcı su projesi","Bir daha yaşanmaması için büyük yatırım şart.",[KS("Büyük baraj yap",{z:-14,h:8,i:2},"Uzun vadeli güvence sağlandı."),KS("Arıtma ve geri kazanım kur",{z:-10,h:5,i:3,d:2},"Akıllı çözüm hayata geçti."),KS("Ertele",{z:3,h:-8},"Halk geleceğe güvenemedi.")])]}
 };
-let KD=null, kAnim=null;
+/* Senaryoya özel arayüz: etkilenen iller, eylemler, gösterge adları */
+const TUM="*";
+const KEK={
+ deprem:{ik:"🏚️",L:["Halk güveni","Kurtarma ve düzen","Hazine","Dış yardım"],il:["Kahramanmaraş","Hatay","Gaziantep","Malatya","Adıyaman","Osmaniye","Adana","Diyarbakır","Şanlıurfa","Kilis","Elazığ"],sf:.35,
+  a:[["🚁 Arama kurtarma ekibi gönder",{d:2,z:-2,s:-3}],["⛺ Barınma alanı kur",{h:2,z:-3,s:-2}],["🍞 Gıda ve su dağıt",{h:2,z:-2}],["🌐 Dış yardım iste",{i:3,z:1,s:-1}],["🏗️ Altyapıyı onar",{d:1,z:-3,s:-3}]]},
+ banka:{ik:"🏦",L:["Halk güveni","Düzen","Hazine","Yatırımcı güveni"],il:["İstanbul","Ankara","İzmir","Bursa","Kocaeli"],sf:.3,
+  a:[["🏦 Bankalara likidite ver",{z:-3,h:2,s:-3}],["📉 Kuru dengele",{z:-3,i:2,s:-2}],["🤝 Sendikalarla görüş",{h:2,d:2}],["🌍 Yabancı yatırımcıyla görüş",{i:3,h:-1}],["✂️ Kamu harcamasını kıs",{z:3,h:-2,s:-1}]]},
+ kibris:{ik:"🎖️",L:["Halk desteği","Askerî hazırlık","Hazine","Diplomatik güç"],il:["Mersin","Antalya","Hatay","Adana","Muğla"],sf:.2,
+  a:[["📞 Müttefiklerle görüş",{i:3,h:-1}],["🚢 Donanmayı hazırla",{d:3,z:-3,s:-1}],["🗳️ Meclis'te destek topla",{h:3}],["📡 İstihbaratı güçlendir",{d:2,z:-2,s:-2}],["🕊️ BM'ye girişim yap",{i:3,s:-1}]]},
+ meclis:{ik:"🏛️",L:["Halk desteği","Cephe düzeni","Hazine","Dış destek"],il:["Ankara","Eskişehir","Kütahya","Afyonkarahisar","Sivas","Amasya","Konya","İzmir","Balıkesir","Çorum","Tokat","Yozgat"],sf:.2,
+  a:[["📜 Meclis kararı çıkar",{h:2,d:1}],["🐎 Cepheye ikmal gönder",{d:3,z:-2,s:-2}],["📣 Köy köy halka seslen",{h:3,z:-1}],["✉️ Dış destek için mektup yaz",{i:3,z:1}],["🤝 İsyancılarla ikna görüşmesi",{d:2,h:1,s:-2}]]},
+ buhran:{ik:"📉",L:["Halk refahı","Düzen","Hazine","Dış ticaret"],il:["Konya","Ankara","Adana","Şanlıurfa","Eskişehir","Çorum","Yozgat","Aksaray","Diyarbakır","Edirne","Tekirdağ","Samsun"],sf:.3,
+  a:[["🌾 Çiftçiden alım yap",{h:2,z:-3,s:-2}],["🏭 Fabrika kurdur",{z:-3,i:1,s:-3}],["🛤️ Kamu işleri başlat",{h:2,d:1,z:-3,s:-1}],["🚢 Takas anlaşması yap",{i:3,z:1}],["💱 Kur ve para politikası düzenle",{z:2,h:-1,s:-1}]]},
+ anarsi:{ik:"🔥",L:["Halk güveni","Sokak düzeni","Hazine","Dış itibar"],il:["İstanbul","Ankara","İzmir","Adana","Bursa","Kahramanmaraş","Malatya","Çorum","Sivas","Tokat","Erzurum","Gaziantep"],sf:.25,
+  a:[["👮 Emniyeti takviye et",{d:3,z:-2,s:-2}],["🕵️ İstihbarat operasyonu",{d:2,z:-2,s:-3}],["🤝 Partilerle uzlaşma görüşmesi",{h:2,d:1}],["📻 Halka sükunet çağrısı",{h:2,s:-1}],["🎓 Üniversitelerle görüş",{d:1,h:1,s:-1}]]},
+ pandemi:{ik:"🦠",L:["Halk güveni","Toplum düzeni","Hazine","Dış işbirliği"],il:["İstanbul","Ankara","İzmir","Bursa","Kocaeli","Konya","Gaziantep"],sf:.5,
+  a:[["🏥 Hastane kapasitesi artır",{d:2,z:-3,s:-3}],["💉 Test ve temas takibi yap",{d:2,z:-2,s:-3}],["😷 Maske ve ilaç tedarik et",{h:1,z:-2,i:1,s:-2}],["📺 Halka bilgilendirme yap",{h:3}],["🧪 Aşı çalışmalarını destekle",{z:-3,i:2,s:-1}]]},
+ pkk93:{ik:"🛡️",L:["Halk desteği","Bölge güvenliği","Hazine","Uluslararası itibar"],il:["Diyarbakır","Mardin","Şırnak","Hakkâri","Siirt","Batman","Bitlis","Bingöl","Tunceli","Van","Muş","Şanlıurfa","Elazığ"],sf:.1,
+  a:[["🛡️ Güvenlik güçlerini takviye et",{d:3,z:-2,s:-2}],["🕵️ İstihbarat çalışması yap",{d:2,z:-2,s:-3}],["🏘️ Köylere destek ver",{h:2,z:-2,i:1,s:-1}],["🏗️ Bölge yatırımı başlat",{h:1,z:-3,s:-2}],["⚖️ Hukuk ve insan hakları denetimi",{i:3,d:-1}]]},
+ multeci:{ik:"🧳",L:["Halk desteği","Kamu düzeni","Hazine","Dış itibar"],il:["Hatay","Gaziantep","Şanlıurfa","Kilis","Mardin","Osmaniye","Adana","Mersin","İstanbul"],sf:.2,
+  a:[["⛺ Kamp kapasitesini artır",{d:2,z:-3,s:-3}],["🍲 Gıda ve sağlık hizmeti ver",{h:1,z:-2,i:2,s:-2}],["🌐 BM ve AB'den destek iste",{z:2,i:2}],["🏫 Uyum ve eğitim programı yap",{h:1,z:-2,s:-2}],["📢 Yerel halkla görüş",{h:3}]]},
+ yangin:{ik:"🔥",L:["Halk güveni","Söndürme düzeni","Hazine","Dış yardım"],il:["Muğla","Antalya","Aydın","Mersin","Adana","Osmaniye","Manisa","İzmir","Çanakkale","Denizli","Isparta","Balıkesir"],sf:.1,
+  a:[["🚒 İtfaiye ve ekip gönder",{d:2,z:-2,s:-3}],["🚁 Hava filosunu kullan",{d:2,z:-3,s:-3}],["🏘️ Tahliyeyi organize et",{h:2,d:1}],["🌐 Dış yardım iste",{i:3,s:-1}],["🌲 Zarar gören köylere yardım et",{h:3,z:-3}]]},
+ kurak:{ik:"🌵",L:["Halk güveni","Düzen","Hazine","Dış itibar"],il:["Konya","Ankara","Aksaray","Karaman","Niğde","Kayseri","Şanlıurfa","Mardin","Diyarbakır","Eskişehir","Çorum","Kırşehir","Kırıkkale","Nevşehir"],sf:.3,
+  a:[["💧 Su tasarrufu kampanyası",{h:1,s:-2}],["🚚 Tankerle su dağıt",{h:2,z:-2,s:-2}],["🌾 Çiftçiye destek öde",{h:2,z:-3}],["🏗️ Su projesi başlat",{z:-3,s:-3}],["🛒 Gıda ithal et",{h:1,z:-2,i:1,s:-1}]]}
+};
+const KGEN=["💰 Ek kaynak bul",{z:8,h:-2,i:-2}];
+let KD=null;
 const kSinir=v=>Math.max(0,Math.min(100,v));
 function kKaydet(){ try{ localStorage.setItem(KRIZ_KAYIT,JSON.stringify(KD)); }catch(e){} }
-function kYukle(){ try{ const v=JSON.parse(localStorage.getItem(KRIZ_KAYIT)); return v&&KRIZ[v.id]?v:null; }catch(e){ return null; } }
+function kYukle(){ try{ const v=JSON.parse(localStorage.getItem(KRIZ_KAYIT)); return v&&KRIZ[v.id]&&v.s!=null?v:null; }catch(e){ return null; } }
 function krizMenu(){
   const kayit=kYukle();
-  modal(`<h2>Tarihî zor senaryolar</h2><p class="mut">Günler tek tek ilerler; kritik günlerde karar verirsin.</p>`,
+  modal(`<h2>Tarihî zor senaryolar</h2><p class="mut">Her gün 3 eylem hakkın var; kritik günlerde büyük kararlar çıkar.</p>`,
     (kayit&&!kayit.bitti?[{t:`Devam et<small>${KRIZ[kayit.id].ad}, gün ${kayit.gun}</small>`,f:()=>{KD=kayit;kEkran();}}]:[])
-    .concat(Object.entries(KRIZ).map(([k,x])=>({t:`${x.ad}<small>${x.not}</small>`,f:()=>krizBaslat(k)})))
+    .concat(Object.entries(KRIZ).map(([k,x])=>({t:`${KEK[k].ik} ${x.ad}<small>${x.not}</small>`,f:()=>krizBaslat(k)})))
     .concat({t:"Vazgeç"}));
 }
 function krizBaslat(id){
-  const x=KRIZ[id]; KD={id,gun:1,idx:0,m:Object.assign({},x.m),bitti:null,metin:`<b>${x.rol}</b> olarak göreve başlıyorsun. ${x.not}`}; kKaydet(); kEkran();
+  const x=KRIZ[id]; KD={id,gun:1,idx:0,m:Object.assign({},x.m),s:70,ap:3,uses:{},bitti:null,metin:`<b>${x.rol}</b> olarak göreve başlıyorsun. ${x.not}`}; kKaydet(); kEkran();
 }
 function kMetreler(){
-  const x=KRIZ[KD.id];
-  return `<div style="display:grid;gap:6px;margin:12px 0">${Object.keys(KMETRE).map(k=>{const v=Math.round(KD.m[k]);
-    return `<div><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${KMETRE[k]}</span><b>${v}</b></div>
-    <div style="height:8px;border-radius:4px;background:rgba(128,128,128,.25);overflow:hidden"><div style="height:100%;width:${v}%;background:${v<25?"#dc2626":v<50?"#d97706":"#16a34a"}"></div></div></div>`}).join("")}</div>`;
+  const e=KEK[KD.id], bar=(ad,v,ters)=>{const r=Math.round(v), iyi=ters?100-r:r;
+    return `<div><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${ad}</span><b>${r}</b></div><div style="height:8px;border-radius:4px;background:rgba(128,128,128,.25);overflow:hidden"><div style="height:100%;width:${r}%;background:${iyi<25?"#dc2626":iyi<50?"#d97706":"#16a34a"}"></div></div></div>`;};
+  return `<div style="display:grid;gap:6px;margin:10px 0">${["h","d","z","i"].map((k,i)=>bar(e.L[i],KD.m[k])).join("")}${bar("Kriz şiddeti",KD.s,true)}</div>`;
 }
-function kEkran(extra){
-  const x=KRIZ[KD.id], o=x.o[KD.idx];
-  let govde;
+function kHarita(){
+  const e=KEK[KD.id], sd=KD.s/100;
+  const yol=Object.entries(SINIR).map(([il,[d]])=>{
+    const w=e.il.includes(il)?1:(e.sf||0), t=Math.min(1,w*sd*1.15);
+    const renk=`rgb(${Math.round(213-34*t)},${Math.round(217-189*t)},${Math.round(227-199*t)})`;
+    return `<path d="${d}" fill="${renk}" stroke="#fff" stroke-width="1"><title>${esc(il)}</title></path>`;
+  }).join("");
+  return `<div class="mapwrap"><svg viewBox="0 0 1000 ${HARITA_Y}" style="width:100%" role="img" aria-label="Krizin etkilediği iller">${yol}</svg></div><p class="mut">Kırmızı bölgeler krizden etkilenen illerdir; koyulaştıkça kriz şiddetleniyor.</p>`;
+}
+function kEkran(){
+  const x=KRIZ[KD.id], e=KEK[KD.id], o=x.o[KD.idx], olay=!KD.bitti&&o&&KD.gun>=o.g;
+  let g;
   if(KD.bitti){
-    const ort=Math.round(Object.values(KD.m).reduce((a,b)=>a+b,0)/4);
-    const karne=KD.bitti==="cokus"?"Görevden düştün: bir gösterge sıfıra indi.":ort>=70?"Tarihe geçtin: ülke krizi güçlü atlattı.":ort>=55?"Başarılı bir yönetim: ülke krizden toparlandı.":ort>=40?"Zar zor atlattın: ağır yaralar kaldı.":"Ağır bedel: kriz ülkeyi derinden yaraladı.";
-    govde=`<p>${KD.metin||""}</p>${kMetreler()}<h2>${karne}</h2><p class="mut">Ortalama puan: ${ort}</p>
+    const ort=Math.round((KD.m.h+KD.m.d+KD.m.z+KD.m.i+(100-KD.s))/5);
+    const karne=KD.bitti==="cokus"?"Görevden düştün: kriz kontrolden çıktı.":ort>=70?"Tarihe geçtin: ülke krizi güçlü atlattı.":ort>=55?"Başarılı bir yönetim: ülke krizden toparlandı.":ort>=40?"Zar zor atlattın: ağır yaralar kaldı.":"Ağır bedel: kriz ülkeyi derinden yaraladı.";
+    g=`<p>${KD.metin||""}</p>${kHarita()}${kMetreler()}<h2>${karne}</h2><p class="mut">Ortalama puan: ${ort}</p>
       <button class="btn-red" id="kTekrar">Tekrar dene</button><button id="kMenu">Senaryolar</button><button id="kAna">Ana menü</button>`;
-  } else if(o && KD.gun>=o.g){
-    govde=`<p class="mut">${extra||""}</p><h2>Gün ${KD.gun}: ${o.b}</h2><p>${o.m}</p>${kMetreler()}
-      ${o.s.map((s,i)=>`<button class="wide" data-k="${i}">${s.t}</button>`).join("")}`;
+  } else if(olay){
+    g=`<p class="mut">${KD.metin||""}</p><h2>Gün ${KD.gun}: ${o.b}</h2><p>${o.m}</p>${kHarita()}${kMetreler()}${o.s.map((s,i)=>`<button class="wide" data-k="${i}">${s.t}</button>`).join("")}`;
   } else {
-    govde=`<p>${KD.metin||""}</p>${kMetreler()}<button class="btn-red" id="kIlerle">Günleri ilerlet</button>`;
+    const acts=e.a.concat([KGEN]);
+    g=`<p class="mut">${KD.metin||""}</p>${kHarita()}${kMetreler()}<h3>Bugünkü eylemler <small>(${KD.ap} hak kaldı)</small></h3>
+      ${acts.map((a,i)=>`<button class="wide" data-a="${i}" ${KD.ap<1?"disabled":""}>${a[0]}</button>`).join("")}
+      <button class="btn-red" id="kBitir">Günü bitir</button><button id="kHizli">5 gün hızlı geç</button><button id="kCik">Menüye dön</button>`;
   }
-  $("app").innerHTML=`<main class="menu"><div class="sheet"><div><p class="mut">${x.ad} · Gün ${KD.gun}/${x.gun}</p>${govde}
-    ${KD.bitti?"":'<button id="kCik">Menüye dön</button>'}</div></div></main>`;
+  $("app").innerHTML=`<main class="menu"><div class="sheet"><div><p class="mut">${e.ik} ${x.ad} · Gün ${KD.gun}/${x.gun}</p>${g}</div></div></main>`;
   document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>kKarar(Number(b.dataset.k)));
-  if($("kIlerle")) $("kIlerle").onclick=kIlerle;
-  if($("kCik")) $("kCik").onclick=()=>{ if(kAnim){clearInterval(kAnim);kAnim=null;} baslangic(); };
-  if($("kAna")) $("kAna").onclick=baslangic;
-  if($("kMenu")) $("kMenu").onclick=()=>{ baslangic(); krizMenu(); };
-  if($("kTekrar")) $("kTekrar").onclick=()=>krizBaslat(KD.id);
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>kEylem(Number(b.dataset.a)));
+  const bag=(id,f)=>{ if($(id)) $(id).onclick=f; };
+  bag("kBitir",()=>kGun(1)); bag("kHizli",()=>kGun(5)); bag("kCik",baslangic); bag("kAna",baslangic);
+  bag("kMenu",()=>{ baslangic(); krizMenu(); }); bag("kTekrar",()=>krizBaslat(KD.id));
   if(KD.bitti) kKaydet();
 }
-function kCokus(){ return Object.keys(KMETRE).some(k=>KD.m[k]<=0); }
-function kKarar(i){
-  const x=KRIZ[KD.id], o=x.o[KD.idx]; if(!o||kAnim||KD.bitti||KD.gun<o.g) return; /* çift dokunuşa karşı */
-  const s=o.s[i];
-  for(const k in s.e) KD.m[k]=kSinir(KD.m[k]+s.e[k]);
-  KD.idx++; KD.metin=s.s;
-  if(kCokus()){ KD.bitti="cokus"; kEkran(); return; }
-  kKaydet();
-  if(KD.idx>=x.o.length) kGunler(x.gun); else kGunler(x.o[KD.idx].g);
+function kUygula(e){ for(const k in e){ if(k==="s") KD.s=kSinir(KD.s+e[k]); else KD.m[k]=kSinir(KD.m[k]+e[k]); } }
+function kCokus(){ return ["h","d","z","i"].some(k=>KD.m[k]<=0)||KD.s>=100; }
+function kEylem(i){
+  if(KD.ap<1||KD.bitti) return;
+  const a=KEK[KD.id].a.concat([KGEN])[i], u=KD.uses[i]||0, f=1/(1+u*.08); /* tekrar ettikçe etki azalır */
+  const e={}; for(const k in a[1]) e[k]=(a[1][k]>0?a[1][k]*f:a[1][k])*.5;
+  kUygula(e); KD.uses[i]=u+1; KD.ap--; KD.metin=`${a[0]} uygulandı.`;
+  if(kCokus()) KD.bitti="cokus"; kKaydet(); kEkran();
 }
-function kIlerle(){ const x=KRIZ[KD.id]; kGunler(KD.idx<x.o.length?x.o[KD.idx].g:x.gun); }
-/* Günler tek tek atlanır; her gün hafif bir sürüklenme uygulanır */
-function kGunler(hedef){
+function kKarar(i){
+  const x=KRIZ[KD.id], o=x.o[KD.idx]; if(!o||KD.bitti||KD.gun<o.g) return;
+  const s=o.s[i]; kUygula(s.e); KD.s=kSinir(KD.s-(s.e.h>0||s.e.d>0?4:-3)); KD.idx++; KD.metin=s.s;
+  if(kCokus()) KD.bitti="cokus"; kKaydet(); kEkran();
+}
+/* Günler ilerler: her gün göstergeler aşınır, kriz şiddeti sürer; kritik günde durur */
+function kGun(n){
   const x=KRIZ[KD.id];
-  if(kAnim) clearInterval(kAnim);
-  const kapat=()=>{ clearInterval(kAnim); kAnim=null; if(KD.bitti==null&&KD.gun>=x.gun) KD.bitti="son"; kKaydet(); kEkran(); };
-  if(KD.gun>=hedef){ kapat(); return; }
-  kAnim=setInterval(()=>{
-    KD.gun++;
-    for(const k in x.f) KD.m[k]=kSinir(KD.m[k]+x.f[k]);
-    if(kCokus()){ KD.bitti="cokus"; kapat(); return; }
-    if(KD.gun>=hedef){ kapat(); return; }
-    const sp=document.querySelector(".sheet p.mut"); if(sp) sp.textContent=`${x.ad} · Gün ${KD.gun}/${x.gun}`;
-    const bar=document.querySelectorAll(".sheet [style*='display:grid']"); if(bar[0]) bar[0].outerHTML=kMetreler();
-  },60);
+  for(let d=0;d<n&&!KD.bitti;d++){
+    KD.gun++; KD.ap=3; KD.uses={};
+    for(const k in x.f) KD.m[k]=kSinir(KD.m[k]+x.f[k]*(k==="z"?.5:1.5));
+    KD.s=kSinir(KD.s+1.1);
+    if(kCokus()){ KD.bitti="cokus"; break; }
+    if(KD.gun>=x.gun){ KD.bitti="son"; break; }
+    const o=x.o[KD.idx]; if(o&&KD.gun>=o.g) break;
+  }
+  if(!KD.bitti) KD.metin=n>1?`${n} gün geçti.`:"Yeni gün başladı.";
+  kKaydet(); kEkran();
 }
 
 /* ========== MÜZİK VE SESLER (fon müziği muzik.mp3, efektler kodla üretilir) ========== */
