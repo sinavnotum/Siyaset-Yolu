@@ -3852,25 +3852,27 @@ function fonCal(){
 /* Fon müziği: muzik.mp3 ilk girişte bir kez indirilip cihazda saklanır (Cache API); sonraki açılışlarda internetsiz çalar.
    İndirme bitene kadar sessiz kalınır; dosya alınamazsa kodla üretilen ezgi devreye girer. */
 let muzikDosya=null, muzikHata=false, muzikUrl=null, muzikYukleniyor=false;
+/* Kayıtlı kopya varsa onu kullanır; yoksa müziği hemen akıtarak çalar ve arka planda cihaza kaydeder */
 async function muzikYukle(){
   if(muzikUrl||muzikYukleniyor||muzikHata) return; muzikYukleniyor=true;
-  try{
-    let y=null, c=null;
-    try{ if(window.caches){ c=await caches.open("siyaset-muzik-v1"); y=await c.match("muzik.mp3"); } }catch(e){}
-    if(!y){ y=await fetch("muzik.mp3"); if(!y.ok) throw 0; if(c){ try{ await c.put("muzik.mp3",y.clone()); }catch(e){} } }
-    muzikUrl=URL.createObjectURL(await y.blob());
-  }catch(e){ muzikHata=true; }
+  let c=null;
+  try{ if(window.caches){ c=await caches.open("siyaset-muzik-v1"); const y=await c.match("muzik.mp3"); if(y) muzikUrl=URL.createObjectURL(await y.blob()); } }catch(e){}
+  if(!muzikUrl){ muzikUrl="muzik.mp3"; if(c) fetch("muzik.mp3").then(y=>{ if(y.ok) c.put("muzik.mp3",y); }).catch(()=>{}); }
   muzikYukleniyor=false; fonAyarla();
 }
+function muzikYedek(){
+  if(muzikUrl!=="muzik.mp3"){ muzikUrl="muzik.mp3"; if(muzikDosya){ muzikDosya.src=muzikUrl; fonAyarla(); } }
+  else { muzikHata=true; fonAyarla(); }
+}
 function muzikNesne(){
-  if(!muzikDosya){ muzikDosya=new Audio(muzikUrl); muzikDosya.loop=true; muzikDosya.onerror=()=>{ muzikHata=true; fonAyarla(); }; }
+  if(!muzikDosya){ muzikDosya=new Audio(muzikUrl); muzikDosya.loop=true; muzikDosya.preload="auto"; muzikDosya.onerror=muzikYedek; }
   muzikDosya.volume=ses.seviye; return muzikDosya;
 }
 function fonAyarla(){
   const calsin=ses.muzik&&AC&&!document.hidden;
   if(calsin&&!muzikUrl&&!muzikHata) muzikYukle();
   const dosya=calsin&&!muzikHata&&muzikUrl;
-  if(dosya){ const m=muzikNesne(); if(m.paused){ const p=m.play(); if(p&&p.catch) p.catch(()=>{}); } }
+  if(dosya){ const m=muzikNesne(); if(m.paused){ const p=m.play(); if(p&&p.catch) p.catch(e=>{ if(e&&e.name!=="NotAllowedError") muzikYedek(); }); } /* izin verilmezse sonraki dokunuşta yeniden denenir */ }
   else if(muzikDosya&&!muzikDosya.paused) muzikDosya.pause();
   const kod=calsin&&muzikHata;
   if(kod&&!fonZaman){ fonSira=AC.currentTime+.1; fonZaman=setInterval(fonCal,250); fonCal(); }
@@ -3906,6 +3908,7 @@ document.addEventListener("click",o=>{
   fonAyarla();
   if(o.target.closest&&o.target.closest("button")) cal("tik");
 },true);
+["pointerdown","touchend","keydown"].forEach(o=>document.addEventListener(o,()=>{ if(ses.muzik&&sesHazir()) fonAyarla(); },true));
 document.addEventListener("visibilitychange",()=>{ if(!AC) return; if(document.hidden) AC.suspend(); else AC.resume(); fonAyarla(); });
 
 /* ========== ANA MENÜ VE KARAKTER ========== */
