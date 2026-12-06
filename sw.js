@@ -1,5 +1,5 @@
 const SURUM="siyaset-2c7f176862";
-const DOSYALAR=["./","index.html"];
+const DOSYALAR=["./","index.html","intro.mp4"];
 const DIS=["upload.wikimedia.org","fonts.googleapis.com","fonts.gstatic.com"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(SURUM).then(c=>c.addAll(DOSYALAR)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(L=>Promise.all(L.filter(k=>k.startsWith("siyaset-")&&k!==SURUM).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

@@ -4246,6 +4246,24 @@ function ciz(){
 }
 
 baslangic();
+/* ========== AÇILIŞ ANİMASYONU (Erlik Games) ========== */
+function girisVideosu(){
+  if(sessionStorage.getItem("siyasetGiris")) return;
+  try{ sessionStorage.setItem("siyasetGiris","1"); }catch(e){}
+  const d=document.createElement("div");
+  d.style.cssText="position:fixed;inset:0;z-index:99999;background:#fcfcfc;display:flex;align-items:center;justify-content:center;transition:opacity .5s";
+  const v=document.createElement("video");
+  v.src="intro.mp4"; v.playsInline=true; v.preload="auto"; v.style.cssText="max-width:100%;max-height:100%;object-fit:contain";
+  v.setAttribute("playsinline",""); d.appendChild(v); document.body.appendChild(d);
+  let bitti=false;
+  const kapat=()=>{ if(bitti) return; bitti=true; d.style.opacity="0"; setTimeout(()=>d.remove(),550); try{v.pause();}catch(e){} };
+  v.onended=kapat; v.onerror=kapat; d.onclick=kapat; setTimeout(kapat,9000);
+  let sesli=true; try{ sesli=JSON.parse(localStorage.getItem("siyasetSes")||"{}").efekt!==false; }catch(e){}
+  v.muted=!sesli;
+  const p=v.play();
+  if(p&&p.catch) p.catch(()=>{ v.muted=true; const q=v.play(); if(q&&q.catch) q.catch(kapat); /* tarayıcı sesi engelledi: sessiz başlar, ilk dokunuşta kapanır */ });
+}
+girisVideosu();
 </script>
 </body>
 </html>
