@@ -481,7 +481,26 @@ const SINIR = {"Adana":["M556.1 281.8L555.6 287.7L557.8 293.0L554.7 299.8L547.0 
 
 /* ========== DURUM VE YARDIMCILAR ========== */
 let G = null, sekme = "oyun", seciliIl = null;
-let secim = {ad:"",cins:"erkek",il:"Ankara",yas:31,meslek:"ogretmen",zorluk:"normal"};
+/* ========== KARAKTER HİKÂYESİ (başlangıç özelliklerini ve kalıcı bir eğilimi belirler) ========== */
+const HIKAYE=[
+ {b:"Çocukluğun",o:[
+  {ad:"Köyde, tarlada büyüdün",m:"Köyde, toprakla ve komşuluk bağlarıyla büyüdün.",e:{teskilat:3,itibar:3}},
+  {ad:"Büyük şehir mahallesinde",m:"Kalabalık bir şehir mahallesinde sokakla yoğruldun.",e:{tanin:4,hitabet:2}},
+  {ad:"Öğretmen ailesinde",m:"Kitaplarla dolu, öğretmen bir evde büyüdün.",e:{bilgi:5,hitabet:1}},
+  {ad:"Esnaf ailesinde, dükkânda",m:"Babanın dükkânında çocuk yaşta pazarlık öğrendin.",e:{teskilat:2,itibar:1},para:15000}]},
+ {b:"Gençliğin",o:[
+  {ad:"Öğrenci temsilcisiydin",m:"Okulunda öğrenci temsilcisi olarak arkadaşlarının sesi oldun.",e:{hitabet:4,teskilat:3}},
+  {ad:"Sınav birincisiydin",m:"Sınavlarda hep ilk sıradaydın.",e:{bilgi:5,hitabet:1}},
+  {ad:"Mahalle takımı kaptanıydın",m:"Mahalle takımının kaptanı olarak herkesin sevgilisiydin.",e:{itibar:4,tanin:2}},
+  {ad:"Çalışarak okudun",m:"Hem çalışıp hem okuyarak ayakta durmayı öğrendin.",e:{itibar:2,teskilat:2},para:5000}]},
+ {b:"Dönüm noktan",o:[
+  {ad:"Bir afette gönüllü oldun",m:"Bir afette gönüllü olarak halkın yanında durdun.",e:{itibar:5,tanin:2},ozel:"itibar"},
+  {ad:"Dernekte ya da sendikada görev aldın",m:"Bir dernekte örgütlenmeyi öğrendin.",e:{teskilat:5,hitabet:1},ozel:"teskilat"},
+  {ad:"Yerel gazetede yazdın",m:"Yerel gazetede yazdığın yazılarla tanındın.",e:{tanin:5,bilgi:2},ozel:"tanin"},
+  {ad:"Hukuk ve idari işlerle uğraştın",m:"Kamu işlerini ve mevzuatı yakından öğrendin.",e:{bilgi:4,hitabet:3},ozel:"bilgi"}]}];
+const HAD={tanin:"Tanınırlık",itibar:"İtibar",hitabet:"Hitabet",bilgi:"Bilgi",teskilat:"Teşkilat"};
+const hikEtki=o=>Object.entries(o.e).map(([k,v])=>`+${v} ${HAD[k]}`).concat(o.para?`+${tl(o.para)}`:[]).concat(o.ozel?`kalıcı: ${HAD[o.ozel].toLowerCase()} kazancı +%10`:[]).join(", ");
+let secim = {hik:[-1,-1,-1],ad:"",cins:"erkek",il:"Ankara",yas:31,meslek:"ogretmen",zorluk:"normal"};
 const $ = id => document.getElementById(id);
 const rnd = (a,b) => a + Math.random()*(b-a);
 const sinirla = (x,a,b) => Math.max(a,Math.min(b,x));
@@ -582,6 +601,7 @@ function etki(e){
     if(v>0){
       v *= (1 - G.s[k]/140) * (c.k[k]||1) * zorluk().kazanc * KAZANIM;
       if(b===k) v*=1.25;
+      if(G.hikaye&&G.hikaye.ozel===k) v*=1.1; /* hayat hikâyesinden gelen kalıcı eğilim */
       if(k==="itibar") v*=1.2; /* itibar kazanımı biraz kolaylaştırıldı */
       if((u==="tarim"&&k==="itibar")||(u==="sanayi"&&k==="teskilat")||(u==="turizm"&&k==="tanin")) v*=1.1;
       if(G.ekip.danisman&&k==="bilgi") v*=1.3;
@@ -622,6 +642,9 @@ function yeniOyun(){
   G=tamamla({ad,cins:secim.cins,il:secim.il,yas0:secim.yas,meslek:secim.meslek,zorluk:secim.zorluk,tur:0,sev:0,parti:null,
      para:m.para,diploma:m.diploma,ders:0,enerji:ENERJI,kamp:null,bekle:0,gorulen:[],log:[],kazandi:false,
      s:Object.assign({tanin:5,itibar:10,hitabet:10,bilgi:8,teskilat:0},m.s),rakipler:rakipUret(ad)});
+  const hk=secim.hik.map((j,i)=>j>=0?HIKAYE[i].o[j]:null).filter(Boolean);
+  if(hk.length){ G.hikaye={metin:hk.map(o=>o.m).join(" "),ozel:(hk.find(o=>o.ozel)||{}).ozel||null};
+    for(const o of hk){ for(const k in o.e) G.s[k]+=o.e[k]; G.para+=o.para||0; } log("Hayat hikâyen: "+G.hikaye.metin); }
   kuyrukTemizle(); seciliIl=null; sekme="oyun";
   log(`Siyaset yolculuğun başladı (${G.il}).`);
   kaydet(); ciz(); scrollTo(0,0);
@@ -4085,6 +4108,9 @@ function olustur(){
       <label for="il">Yaşadığın il</label><select id="il">${secenek}</select>
       <div id="ilKart"></div>
     </div>
+    <div class="card"><h3 style="margin-top:0">Hayat hikâyen <small class="mut">(isteğe bağlı)</small></h3>
+      ${HIKAYE.map((h,i)=>`<span class="label">${h.b}</span><div class="two">${h.o.map((o,j)=>`<button data-h="${i}.${j}" class="${secim.hik[i]===j?"sel":""}">${o.ad}<small>${hikEtki(o)}</small></button>`).join("")}</div>`).join("")}
+    </div>
     <div class="card"><span class="label" style="margin-top:0">Zorluk</span>
       <div class="three">${Object.entries(ZORLUK).map(([k,z])=>`<button data-z="${k}" class="${secim.zorluk===k?"sel":""}">${z.ad}<small>${z.not}</small></button>`).join("")}</div>
     </div>
@@ -4098,6 +4124,8 @@ function olustur(){
     secim[anahtar]=cevir(b.dataset[oz]);
     document.querySelectorAll(`[data-${oz}]`).forEach(x=>x.classList.toggle("sel",x===b));
   });
+  document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{ const [i,j]=b.dataset.h.split(".").map(Number); secim.hik[i]=secim.hik[i]===j?-1:j;
+    document.querySelectorAll(`[data-h^="${i}."]`).forEach(x=>x.classList.toggle("sel",x===b&&secim.hik[i]===j)); });
   grup("c","cins",String); grup("y","yas",Number); grup("m","meslek",String); grup("z","zorluk",String);
   $("geri").onclick=baslangic;
   $("basla").onclick=()=>{
