@@ -3899,15 +3899,13 @@ const KGUN=[
 ];
 let KD=null;
 const kSinir=v=>Math.max(0,Math.min(100,v));
-function kKaydet(){ try{ localStorage.setItem(KRIZ_KAYIT,JSON.stringify(KD)); }catch(e){} }
+function kKaydet(){ if(G&&G.senaryo) kaydet(); }
 function kYukle(){ try{ const v=JSON.parse(localStorage.getItem(KRIZ_KAYIT)); if(v&&v.id==="cift"&&v.cift) kCift(v.cift[0],v.cift[1]); return v&&KRIZ[v.id]&&v.s!=null&&(v.pend||!v.bitti)?v:null; }catch(e){ return null; } }
 function krizMenu(){
-  const kayit=kYukle();
-  modal(`<h2>Tarihî zor senaryolar</h2><p class="mut">Her gün bir olay çıkar; kararını verir, 3 eylem yapar, günü bitirirsin.</p>`,
+  modal(`<h2>Tarihî zor senaryolar</h2><p class="mut">Cumhurbaşkanı olarak ana oyunda oynanır. Her gün bir gündem çıkar; kararını verir, kriz eylemlerini yapar, günü bitirirsin. Ülke yönetimi diğer sekmelerde sürer.</p>`,
     [{t:"⚡ Çifte kriz<small>Rastgele iki felaket aynı anda: iki senaryo birleşir</small>",f:()=>krizBaslat(kCift())}]
     .concat((()=>{ try{ const L=JSON.parse(localStorage.getItem("siyasetTarih")||"[]").slice(0,3); return L.length?[{t:"📖 Geçmiş sonuçların<small>"+L.map(x=>`${x.kazan?"🏆":"💀"} ${x.ad} (${x.ort})`).join("; ")+"</small>",f:krizMenu}]:[]; }catch(e){ return []; } })()).concat
-    (kayit&&!kayit.bitti?[{t:`Devam et<small>${KRIZ[kayit.id].ad}, gün ${kayit.gun}</small>`,f:()=>{KD=kayit;kSekme="durum";kEkran();}}]:[])
-    .concat(Object.entries(KRIZ).map(([k,x])=>({t:`${KEK[k].ik} ${x.ad}<small>${x.not}</small>`,f:()=>krizBaslat(k)})))
+    (Object.entries(KRIZ).map(([k,x])=>({t:`${KEK[k].ik} ${x.ad}<small>${x.not}</small>`,f:()=>krizBaslat(k)})))
     .concat({t:"Vazgeç"}));
 }
 function kOlayUret(){
@@ -3933,13 +3931,31 @@ function kCift(a,b){
   KEK.cift={ik:EA.ik+EB.ik,L:EA.L,il:EA.il.concat(EB.il),sf:Math.max(EA.sf||0,EB.sf||0),a:EA.a.slice(0,3).concat(EB.a.slice(0,3))};
   KTERIM.cift="çifte kriz"; return "cift";
 }
+/* ===== Tarihî senaryolar ana oyunun içinde oynanır =====
+   Cumhurbaşkanı olarak gerçek bir oyun kurulur; tüm sekmeler çalışır.
+   Farklar: dönem yerine gün gün ilerlenir, eylem hakları 7 günde bir yenilenir,
+   her 30 günde bir normal dönem (ekonomi, dış ilişkiler, meclis...) işler, seçim olmaz. */
+const K_HAFTA=7, K_AY=30;
 function krizBaslat(id){
-  const x=KRIZ[id]; KD={id,gun:1,idx:0,m:Object.assign({},x.m),s:70,ap:3,uses:{},gk:[],zin:[],top:{h:0,d:0,z:0,i:0},cift:id==="cift"?KRIZ.cift.cift:null,pend:null,bitti:null,metin:`<b>${x.rol}</b> olarak göreve başlıyorsun. ${x.not}`,log:[]}; kSekme="durum"; kLog(`${x.ad} başladı.`); kOlayUret(); kKaydet(); kEkran();
+  if(yukle()&&!(yukle().senaryo)) return modal(`<h2>${KRIZ[id].ad}</h2><p>Senaryo ana oyun kaydının yerine geçer. <b>Kayıtlı oyunun silinecek.</b></p>`,[{t:"Başlat",cls:"btn-red",f:()=>krizKur(id)},{t:"Vazgeç"}]);
+  krizKur(id);
+}
+function krizKur(id){
+  const x=KRIZ[id], pk=Object.keys(PARTI);
+  const disari=!toplanan; if(disari) toplanan=[]; /* hoş geldin penceresi gösterilmez */
+  yeniOyun(); toplanan.length=0; if(disari) toplanan=null;
+  Object.assign(G,{sev:7,kidem:0,bekle:0,gorevler:{},kazandi:true,parti:G.parti||pk[0],imza:0,enerji:ENERJI,yas0:Math.max(G.yas0,48),genel:9999});
+  G.iktidar=G.parti; G.s.tanin=Math.max(G.s.tanin,70); G.s.itibar=Math.max(G.s.itibar,50);
+  ulkeBaslat(Math.round(x.m.h*.6+15),[]);
+  KD=G.senaryo={id,ad:x.ad,gun:1,idx:0,m:Object.assign({},x.m),s:70,ap:3,uses:{},gk:[],zin:[],top:{h:0,d:0,z:0,i:0},cift:id==="cift"?KRIZ.cift.cift:null,pend:null,bitti:null,metin:"",log:[]};
+  G.log=[]; log(`Tarihî senaryo başladı: ${x.ad}.`); kLog(`${x.ad} başladı.`);
+  kOlayUret(); sekme="oyun"; kaydet(); ciz(); scrollTo(0,0);
+  modal(`${bayrak("pencere")}<h2>${KEK[id].ik} ${x.ad}</h2><p><b>${x.rol||"Cumhurbaşkanı"}</b> olarak göreve başlıyorsun. ${x.not}</p><p class="mut">Her gün bir gündem çıkar ve 3 kriz eylemi yaparsın. Ülke yönetimi (politikalar, ekonomi, diplomasi) diğer sekmelerde; onların eylem hakkı ${K_HAFTA} günde bir yenilenir. ${x.gun} gün dayan.</p>`);
 }
 function kMetreler(){
   const e=KEK[KD.id], bar=(ad,v,ters)=>{const r=Math.round(v), iyi=ters?100-r:r;
-    return `<div><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${ad}</span><b>${r}</b></div><div style="height:8px;border-radius:4px;background:rgba(128,128,128,.25);overflow:hidden"><div style="height:100%;width:${r}%;background:${iyi<25?"#dc2626":iyi<50?"#d97706":"#16a34a"}"></div></div></div>`;};
-  return `<div style="display:grid;gap:6px;margin:10px 0">${["h","d","z","i"].map((k,i)=>bar(e.L[i],KD.m[k])).join("")}${bar("Kriz şiddeti",KD.s,true)}</div>`;
+    return `<div class="req"><div><span>${ad}</span><b>${r}</b></div><div class="bar"><i style="width:${r}%;background:${iyi<25?"var(--red)":iyi<50?"#d97706":"var(--green)"}"></i></div></div>`;};
+  return ["h","d","z","i"].map((k,i)=>bar(e.L[i],KD.m[k])).join("")+bar("Kriz şiddeti",KD.s,true);
 }
 function kHarita(){
   const e=KEK[KD.id], sd=KD.s/100;
@@ -3948,65 +3964,46 @@ function kHarita(){
     const renk=`rgb(${Math.round(213-34*t)},${Math.round(217-189*t)},${Math.round(227-199*t)})`;
     return `<path d="${d}" fill="${renk}" stroke="#fff" stroke-width="1"><title>${esc(il)}</title></path>`;
   }).join("");
-  return `<div class="mapwrap"><svg viewBox="0 0 1000 ${HARITA_Y}" style="width:100%" role="img" aria-label="Krizin etkilediği iller">${yol}</svg></div><p class="mut">Kırmızı bölgeler krizden etkilenen illerdir; koyulaştıkça kriz şiddetleniyor.</p>`;
+  return `<svg viewBox="0 0 1000 ${HARITA_Y}" style="width:100%;display:block" role="img" aria-label="Krizin etkilediği iller">${yol}</svg><p class="mut" style="margin-top:6px">Kırmızı iller krizden etkileniyor; koyulaştıkça kriz şiddetleniyor.</p>`;
 }
-/* Senaryo ekranı ana oyunun arayüzünü kullanır: kırmızı kimlik kartı, sekmeler ve alt bar */
-let kSekme="durum";
-function kLog(m){ if(!KD||!m) return; (KD.log=KD.log||[]).unshift(`Gün ${KD.gun}: ${m}`); KD.log.length=Math.min(KD.log.length,60); }
-function kOrt(){ return Math.round((KD.m.h+KD.m.d+KD.m.z+KD.m.i+(100-KD.s))/5); }
-function kGostergeler(){
-  const e=KEK[KD.id];
-  const bar=(ad,v,ters)=>{ const r=Math.round(v), iyi=ters?100-r:r, renk=iyi<25?"var(--red)":iyi<50?"#d97706":"var(--green)";
-    return `<div class="req"><div><span>${ad}</span><b>${r}</b></div><div class="bar"><i style="width:${r}%;background:${renk}"></i></div></div>`; };
-  return `<div class="card"><h2>Göstergeler</h2>${["h","d","z","i"].map((k,i)=>bar(e.L[i],KD.m[k])).join("")}${bar("Kriz şiddeti",KD.s,true)}</div>`;
-}
-function kDurumPaneli(){
+function kLog(m){ if(!KD||!m) return; (KD.log=KD.log||[]).unshift(`Gün ${KD.gun}: ${m}`); KD.log.length=Math.min(KD.log.length,60); log(`[Gün ${KD.gun}] ${m.replace(/<[^>]+>/g,"")}`); }
+function kOrt(){ return Math.round((KD.m.h+KD.m.d+KD.m.z+KD.m.i+(100-KD.s)+(G.ulke?G.ulke.destek:50))/6); }
+function kHazirla(){ KD=G&&G.senaryo||null; if(KD&&KD.id==="cift"&&!KRIZ.cift&&KD.cift) kCift(KD.cift[0],KD.cift[1]); return KD; }
+/* Oyun sekmesinin en üstündeki senaryo kartı */
+function senaryoKarti(){
+  if(!kHazirla()) return "";
   const x=KRIZ[KD.id], e=KEK[KD.id], o=KD.pend;
-  const son=KD.metin?`<div class="card"><p style="margin:0">${KD.metin}</p></div>`:"";
+  const son=KD.metin?`<p style="margin:0 0 10px">${KD.metin}</p>`:"";
   if(KD.bitti){
     const ort=kOrt(), kazan=KD.bitti!=="cokus"&&ort>=50;
     const alt=KD.bitti==="cokus"?"Kriz kontrolden çıktı, görevden düştün.":ort>=70?"Tarihe geçtin: ülke krizi güçlü atlattı.":kazan?"Ülke krizi atlattı ama yaralar kaldı.":"Süre doldu ama ülke krizden ağır yara aldı.";
-    const not=kNot(); if(!KD.kay){ KD.kay=1; try{ const L=JSON.parse(localStorage.getItem("siyasetTarih")||"[]"); L.unshift({ad:x.ad,kazan,not,ort}); localStorage.setItem("siyasetTarih",JSON.stringify(L.slice(0,10))); }catch(e){} }
-    return son+`<div class="card" style="text-align:center"><h2 style="margin:0">${kazan?"🏆 KAZANDIN":"💀 KAYBETTİN"}</h2><p class="mut">${alt}</p><div class="poll">${ort}</div><p class="mut">Ortalama puan</p></div>
+    const not=kNot(); if(!KD.kay){ KD.kay=1; try{ const L=JSON.parse(localStorage.getItem("siyasetTarih")||"[]"); L.unshift({ad:x.ad,kazan,not,ort}); localStorage.setItem("siyasetTarih",JSON.stringify(L.slice(0,10))); }catch(e){} kaydet(); }
+    return `<div class="card" style="text-align:center"><p class="mut" style="margin:0">${e.ik} ${x.ad}</p><h2 style="margin:6px 0">${kazan?"🏆 KAZANDIN":"💀 KAYBETTİN"}</h2><p class="mut">${alt}</p><div class="poll">${ort}</div><p class="mut">Ortalama puan (halk desteği dahil)</p></div>
       <div class="card"><h2>📖 Tarih kitabı notu</h2><p>${not}</p></div>
-      <div class="three"><button class="btn-red" id="kTekrar">Tekrar</button><button id="kMenu">Senaryolar</button><button id="kAna">Ana menü</button></div>`;
+      <div class="three" style="margin-bottom:12px"><button class="btn-red" id="kTekrar">Tekrar</button><button id="kMenu">Senaryolar</button><button id="kAna">Ana menü</button></div>`;
   }
-  if(o) return son+`<div class="card gundem"><p class="mut" style="margin:0 0 4px">Gün ${KD.gun} gündemi</p><h2>${o.b}</h2><p>${o.m}</p>${o.s.map((s,i)=>`<button class="wide" data-k="${i}" style="margin-top:8px;text-align:left">${s.t}</button>`).join("")}</div>`+kGostergeler();
+  if(o) return `<div class="card gundem" style="display:block"><p class="mut" style="margin:0 0 4px">${e.ik} Gün ${KD.gun} gündemi</p><h2>${o.b}</h2><p>${o.m}</p>${o.s.map((s,i)=>`<button class="wide" data-kk="${i}" style="margin-top:8px;text-align:left">${s.t}</button>`).join("")}</div>`;
   const acts=e.a.concat([KGEN]);
-  return son+`<div class="sect"><h2>Bugünkü eylemler</h2><div class="pips">${[0,1,2].map(i=>`<i class="${i<KD.ap?"on":""}"></i>`).join("")}</div></div>
-    <div class="acts">${acts.map((a,i)=>`<button data-a="${i}" ${KD.ap<1?"disabled":""}>${a[0]}${KD.uses[i]?`<small class="mut" style="display:block">${KD.uses[i]}. kez, etkisi azalır</small>`:""}</button>`).join("")}</div>
-    <div style="height:12px"></div>`+kGostergeler();
+  return `<div class="card">${son}<details ${KD.acik===false?"":"open"} id="kDet"><summary style="cursor:pointer;font-weight:700">${e.ik} Kriz durumu</summary><div style="margin-top:10px">${kMetreler()}</div></details></div>
+    <div class="sect"><h2>Kriz eylemleri</h2><div class="pips">${[0,1,2].map(i=>`<i class="${i<KD.ap?"on":""}"></i>`).join("")}</div></div>
+    <div class="acts" style="margin-bottom:12px">${acts.map((a,i)=>`<button data-ka="${i}" ${KD.ap<1?"disabled":""}>${a[0]}${KD.uses[i]?`<small class="mut" style="display:block">${KD.uses[i]}. kez, etkisi azalır</small>`:""}</button>`).join("")}</div>`;
 }
-const kHaritaPaneli=()=>`<div class="card"><h2>Etkilenen bölgeler</h2>${kHarita()}</div>`+kGostergeler();
-const kGunlukPaneli=()=>`<div class="card log"><h2>Günlük</h2>${(KD.log||[]).length?(KD.log).map(x=>{const i=x.indexOf(": ");return `<div><span>${esc(x.slice(0,i))}</span>${x.slice(i+2)}</div>`}).join(""):`<p class="mut">Henüz kayıt yok.</p>`}</div><div class="card"><h2>Senaryo</h2><p>${KRIZ[KD.id].not}</p></div>`;
-const K_SEKME={durum:["🎯","Durum",kDurumPaneli],harita:["🗺️","Harita",kHaritaPaneli],gunluk:["📰","Günlük",kGunlukPaneli]};
-function kEkran(){
-  const x=KRIZ[KD.id], e=KEK[KD.id];
-  if(!K_SEKME[kSekme]) kSekme="durum";
-  const ort=kOrt(), dugme=KD.bitti?"":KD.pend?`<button class="btn-ink" disabled>Önce kararını ver<small>Gün ${KD.gun} gündemi bekliyor</small></button>`
-    :`<button class="btn-ink" id="kBitir">Günü bitir<small>${KD.ap?`${KD.ap} eylem hakkı`:"Eylem hakkı yok"}</small></button>`;
-  $("app").innerHTML=`
-  <main class="game">
-    <header class="id">
-      <div class="idrow">${bayrak("mini")}
-        <div class="who"><h1>${e.ik} ${esc(x.ad)}</h1><div>${x.rol||"Cumhurbaşkanı"} · Tarihî senaryo</div></div>
-        <button class="icon" id="kCik" aria-label="Ana menü">☰</button></div>
-      <div class="facts uc"><div><span>Gün</span><b>${Math.min(KD.gun,x.gun)} / ${x.gun}</b></div><div><span>Kriz şiddeti</span><b>${Math.round(KD.s)}</b></div><div><span>Puan</span><b>${ort}</b></div></div>
-      <div class="ladder" role="img" aria-label="Gün ${KD.gun} / ${x.gun}">${Array.from({length:Math.min(x.gun,20)},(_,i)=>`<i class="${i<Math.round(Math.min(KD.gun,x.gun)/x.gun*Math.min(x.gun,20))?"on":""}"></i>`).join("")}</div>
-    </header>
-    ${K_SEKME[kSekme][2]()}
-  </main>
-  <nav class="dock">
-    ${dugme}
-    <div class="tabs" style="grid-template-columns:repeat(3,1fr)">${Object.entries(K_SEKME).map(([k,v])=>`<button data-ks="${k}" class="${kSekme===k?"sel":""}"><span>${v[0]}</span>${v[1]}</button>`).join("")}</div>
-  </nav>`;
-  document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>kKarar(Number(b.dataset.k)));
-  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>kEylem(Number(b.dataset.a)));
-  document.querySelectorAll("[data-ks]").forEach(b=>b.onclick=()=>{ kSekme=b.dataset.ks; kEkran(); scrollTo(0,0); });
+const kHaritaKarti=()=>kHazirla()?`<div class="card"><h2>${KEK[KD.id].ik} Krizden etkilenen iller</h2>${kHarita()}</div>`:"";
+function kDugme(){
+  if(KD.bitti) return "";
+  if(KD.pend) return `<button class="btn-ink" disabled>Önce kararını ver<small>Gün ${KD.gun} gündemi bekliyor</small></button>`;
+  const h=K_HAFTA-((KD.gun-1)%K_HAFTA);
+  return `<button class="btn-ink" id="kBitir">Günü bitir<small>${KD.ap} kriz eylemi · ${G.enerji} yönetim hakkı (${h} gün sonra yenilenir)</small></button>`;
+}
+function kEkran(){ kaydet(); ciz(); }
+function kBagla(){
+  if(!KD) return;
+  document.querySelectorAll("[data-kk]").forEach(b=>b.onclick=()=>kKarar(Number(b.dataset.kk)));
+  document.querySelectorAll("[data-ka]").forEach(b=>b.onclick=()=>kEylem(Number(b.dataset.ka)));
   const bag=(id,f)=>{ if($(id)) $(id).onclick=f; };
-  bag("kBitir",()=>{ kGun(1); scrollTo(0,0); }); bag("kCik",baslangic); bag("kAna",baslangic);
-  bag("kMenu",()=>{ baslangic(); krizMenu(); }); bag("kTekrar",()=>krizBaslat(KD.id));
-  if(KD.bitti) kKaydet();
+  bag("kBitir",()=>{ kGun(); scrollTo(0,0); }); bag("kAna",baslangic);
+  bag("kMenu",()=>{ baslangic(); krizMenu(); }); bag("kTekrar",()=>krizKur(KD.id));
+  if($("kDet")) $("kDet").ontoggle=()=>{ KD.acik=$("kDet").open; };
 }
 function kNot(){
   const t=KD.top||{h:0,d:0,z:0,i:0}, L=[];
@@ -4016,7 +4013,8 @@ function kNot(){
   if(t.i>=6) L.push("Diplomasiyle ülkenin saygınlığını yükselttin.");
   return (L.length?L.join(" "):"Dengeli ve temkinli bir yönetim izledin.")+(KD.zinSay?` Aldığın kararların ${KD.zinSay} yan etkisiyle de uğraşmak zorunda kaldın.`:"");
 }
-function kUygula(e){ for(const k in e){ if(k==="s") KD.s=kSinir(KD.s+e[k]); else KD.m[k]=kSinir(KD.m[k]+e[k]); } }
+function kUygula(e){ for(const k in e){ if(k==="s") KD.s=kSinir(KD.s+e[k]); else KD.m[k]=kSinir(KD.m[k]+e[k]); }
+  const u=G&&G.ulke; if(u){ if(e.h) u.destek=sinirla(u.destek+e.h*.35,0,100); if(e.z) u.butce=Math.max(0,u.butce+e.z*.8); if(e.i) u.dis=sinirla(u.dis+e.i*.3,0,100); } }
 function kCokus(){ return ["h","d","z","i"].some(k=>KD.m[k]<=0)||KD.s>=100; }
 function kEylem(i){
   if(KD.ap<1||KD.bitti||KD.pend) return;
@@ -4039,9 +4037,14 @@ function kGun(){
   KD.gun++; KD.ap=3; KD.uses={};
   for(const k in x.f) KD.m[k]=kSinir(KD.m[k]+x.f[k]*(k==="z"?.4:2.4));
   KD.s=kSinir(KD.s+1.1);
+  /* Ülke tarafı: kriz şiddeti halk desteğini ve ekonomiyi aşındırır */
+  const u=G.ulke; if(u){ u.destek=sinirla(u.destek-KD.s/260,0,100); u.ekonomi=sinirla(u.ekonomi-KD.s/600,0,100); }
   if(kCokus()) KD.bitti="cokus"; else if(KD.gun>x.gun) KD.bitti="son";
-  if(!KD.bitti){ kOlayUret(); KD.metin=""; } else kLog(KD.bitti==="cokus"?"Kriz kontrolden çıktı.":"Senaryo sona erdi.");
-  kKaydet(); kEkran();
+  if(KD.bitti){ kLog(KD.bitti==="cokus"?"Kriz kontrolden çıktı.":"Senaryo sona erdi."); kaydet(); ciz(); return; }
+  kOlayUret(); KD.metin="";
+  if((KD.gun-1)%K_HAFTA===0){ G.enerji=ENERJI; if(u) u.kullanilan={}; }
+  if((KD.gun-1)%K_AY===0){ const g=G.genel; donemBitir(); G.genel=g; G.enerji=ENERJI; if(G.bitti){ KD.bitti="cokus"; kLog("Görevden düştün."); } KD.metin="Bir ay geçti: ekonomi, bütçe ve dış ilişkiler güncellendi."; }
+  kaydet(); ciz();
 }
 
 /* ========== MÜZİK VE SESLER (fon müziği muzik.mp3, efektler kodla üretilir) ========== */
@@ -4150,7 +4153,7 @@ function baslangic(){
       <img class="logo" src="${LOGO}" alt="Siyaset Yolu logosu" width="128" height="128">
       <h1>Siyaset Yolu</h1>
       <p class="lead">Sade bir vatandaştan Cumhurbaşkanlığı'na</p>
-      ${kayit?`<button class="btn-red" id="devam">Devam et<small>${esc(kayit.ad)}, ${makamAd(kayit.sev,kayit.il)}</small></button>`:""}
+      ${kayit?`<button class="btn-red" id="devam">Devam et<small>${esc(kayit.ad)}, ${kayit.senaryo?`${esc(kayit.senaryo.ad)} (gün ${kayit.senaryo.gun})`:makamAd(kayit.sev,kayit.il)}</small></button>`:""}
       <button class="${kayit?"btn-ink":"btn-red"}" id="yeni">Yeni oyun</button>
       <button id="senaryo">Senaryolar</button>
       ${kayit?'<button id="yedekAl">Kaydı yedekle</button>':""}
@@ -4348,7 +4351,7 @@ function oyunPaneli(){
       <button class="btn-red wide" id="tekrar">Yeni oyun</button></div>`;
   }
   const gd=G.gundem?`<div class="card gundem"><b>${GUNDEM[G.gundem.tip].ik} ${GUNDEM[G.gundem.tip].ad}</b><span>${G.ulke?"Gündemin ilk sırasında":GUNDEM[G.gundem.tip].etki}, ${G.gundem.kalan} dönem daha</span></div>`:"";
-  const secimBilgi=`<p class="mut takvim">🗳️ Genel seçim: ${tarihi(G.genel)} (${genelKalan()} dönem sonra)</p>`;
+  const secimBilgi=G.senaryo?"":`<p class="mut takvim">🗳️ Genel seçim: ${tarihi(G.genel)} (${genelKalan()} dönem sonra)</p>`;
   if(G.ulke) return `${secimBilgi}${darbeUyarisi()}${davaKarti()}${gd}${G.kamp?kampanyaKarti():""}${ulkeKarti()}${devletKarti()}${ekonomiKarti()}${arGeOrduKarti()}${tesisKarti()}${bolgeKarti()}${sorunKarti()}${kabineKarti()}
     <div class="sect"><h2>Politikalar</h2>${pips()}</div>
     <div class="acts">${POLITIKA.map(p=>karo(`data-p="${p.id}"`,p.ik,p.ad,G.ulke.kullanilan[p.id]?"Bu dönem uygulandı":`${p.butce?`Bütçe ${p.butce>0?"+":""}${maliyet(p)}. `:""}${Object.entries(p.e).map(([k,v])=>`${GOSTERGE[k]||"Destek"} ${v>0?"↑":"↓"}`).join(", ")}`,G.enerji<1||G.ulke.kullanilan[p.id]||G.ulke.butce+maliyet(p)<0)).join("")}</div>
@@ -4441,25 +4444,28 @@ function ortakBozSor(p){
 }
 function ciz(){
   if(!SEKMELER[sekme]) sekme="oyun";
+  const sn=kHazirla(), sx=sn&&KRIZ[sn.id];
+  const ek=sn?(sekme==="oyun"?senaryoKarti():sekme==="harita"?kHaritaKarti():""):"";
   const harita=document.querySelector(".game .mapwrap"), kaydir=harita?harita.scrollLeft:null;
   $("app").innerHTML=`
   <main class="game">
     <header class="id">
       <div class="idrow">${bayrak("mini")}
-        <div class="who"><h1>${esc(G.ad)}</h1><div>${G.bitti?(G.ulke?"Eski Cumhurbaşkanı":"Siyasi hayatı bitti"):makamAd(G.sev)}</div></div>
+        <div class="who"><h1>${esc(G.ad)}</h1><div>${sn?`${KEK[sn.id].ik} ${esc(sx.ad)}`:G.bitti?(G.ulke?"Eski Cumhurbaşkanı":"Siyasi hayatı bitti"):makamAd(G.sev)}</div></div>
         <button class="icon" id="menuBtn" aria-label="Ana menü">☰</button></div>
-      <div class="facts uc"><div><span>${G.borc?"Kasa (borçlu)":"Kasa"}</span><b>${tl(G.para)}</b></div><div><span>Dönemlik net</span><b>${butce().net<0?"−":"+"}${tl(Math.abs(butce().net))}</b></div><div><span>${ceyrek()}</span><b>${yil()}</b></div></div>
-      <div class="ladder" role="img" aria-label="Kariyer basamağı ${G.sev} / 7">${MAKAM.slice(1).map((m,i)=>`<i class="${i<G.sev?"on":""}"></i>`).join("")}</div>
+      ${sn?`<div class="facts uc"><div><span>Gün</span><b>${Math.min(sn.gun,sx.gun)} / ${sx.gun}</b></div><div><span>Kriz şiddeti</span><b>${Math.round(sn.s)}</b></div><div><span>Halk desteği</span><b>%${Math.round(G.ulke?G.ulke.destek:0)}</b></div></div>
+      <div class="ladder" role="img" aria-label="Gün ${sn.gun} / ${sx.gun}">${Array.from({length:20},(_,i)=>`<i class="${i<Math.round(Math.min(sn.gun,sx.gun)/sx.gun*20)?"on":""}"></i>`).join("")}</div>`:`<div class="facts uc"><div><span>${G.borc?"Kasa (borçlu)":"Kasa"}</span><b>${tl(G.para)}</b></div><div><span>Dönemlik net</span><b>${butce().net<0?"−":"+"}${tl(Math.abs(butce().net))}</b></div><div><span>${ceyrek()}</span><b>${yil()}</b></div></div>
+      <div class="ladder" role="img" aria-label="Kariyer basamağı ${G.sev} / 7">${MAKAM.slice(1).map((m,i)=>`<i class="${i<G.sev?"on":""}"></i>`).join("")}</div>`}
     </header>
-    ${SEKMELER[sekme][2]()}
+    ${ek}${sn&&sn.bitti&&sekme==="oyun"?"":SEKMELER[sekme][2]()}
   </main>
   <nav class="dock">
-    ${G.bitti?"":donemDugmesi()}
+    ${sn?kDugme():G.bitti?"":donemDugmesi()}
     <div class="tabs">${Object.entries(SEKMELER).map(([k,v])=>`<button data-s="${k}" class="${sekme===k?"sel":""}"><span>${v[0]}</span>${v[1]}</button>`).join("")}</div>
   </nav>`;
   const bagla=(oz,f)=>document.querySelectorAll(`[data-${oz}]`).forEach(b=>b.onclick=()=>f(b.dataset[oz]));
   bagla("a",eylem); bagla("tempo",tempoSec); bagla("mu",muhalefetYap); bagla("bk",bakanSec); bagla("sv",savun); bagla("y",yetkiKullan); bagla("ys",yolsuzlukSor); bagla("k",i=>kampanyaYap(+i)); bagla("g",gorevYap); bagla("v",i=>vaatYap(+i)); bagla("e",ekipDegistir); bagla("p",politika);
-  bagla("dis",disPenceresi);
+  bagla("dis",disPenceresi); kBagla();
   bagla("bolge",bolgeAc); bagla("og",ortakGonul); bagla("ob",ortakBozSor); bagla("ayar",ayarDegistir); bagla("dagilim",dagilimDegistir); bagla("tesis",tesisKur); bagla("girisim",disGirisim); bagla("medya",medyaAl); bagla("vergi",vergiDegistir); bagla("sorun",sorunPenceresi); bagla("yat",yatirimPenceresi);
   bagla("bul",bulusma); bagla("du",durusSec); bagla("ic",parti_ici); bagla("tk",teklifSun);
   bagla("s",k=>{sekme=k;ciz();scrollTo(0,0);});
