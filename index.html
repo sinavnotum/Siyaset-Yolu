@@ -3906,7 +3906,7 @@ function krizMenu(){
   modal(`<h2>Tarihî zor senaryolar</h2><p class="mut">Her gün bir olay çıkar; kararını verir, 3 eylem yapar, günü bitirirsin.</p>`,
     [{t:"⚡ Çifte kriz<small>Rastgele iki felaket aynı anda: iki senaryo birleşir</small>",f:()=>krizBaslat(kCift())}]
     .concat((()=>{ try{ const L=JSON.parse(localStorage.getItem("siyasetTarih")||"[]").slice(0,3); return L.length?[{t:"📖 Geçmiş sonuçların<small>"+L.map(x=>`${x.kazan?"🏆":"💀"} ${x.ad} (${x.ort})`).join("; ")+"</small>",f:krizMenu}]:[]; }catch(e){ return []; } })()).concat
-    (kayit&&!kayit.bitti?[{t:`Devam et<small>${KRIZ[kayit.id].ad}, gün ${kayit.gun}</small>`,f:()=>{KD=kayit;kEkran();}}]:[])
+    (kayit&&!kayit.bitti?[{t:`Devam et<small>${KRIZ[kayit.id].ad}, gün ${kayit.gun}</small>`,f:()=>{KD=kayit;kSekme="durum";kEkran();}}]:[])
     .concat(Object.entries(KRIZ).map(([k,x])=>({t:`${KEK[k].ik} ${x.ad}<small>${x.not}</small>`,f:()=>krizBaslat(k)})))
     .concat({t:"Vazgeç"}));
 }
@@ -3934,7 +3934,7 @@ function kCift(a,b){
   KTERIM.cift="çifte kriz"; return "cift";
 }
 function krizBaslat(id){
-  const x=KRIZ[id]; KD={id,gun:1,idx:0,m:Object.assign({},x.m),s:70,ap:3,uses:{},gk:[],zin:[],top:{h:0,d:0,z:0,i:0},cift:id==="cift"?KRIZ.cift.cift:null,pend:null,bitti:null,metin:`<b>${x.rol}</b> olarak göreve başlıyorsun. ${x.not}`}; kOlayUret(); kKaydet(); kEkran();
+  const x=KRIZ[id]; KD={id,gun:1,idx:0,m:Object.assign({},x.m),s:70,ap:3,uses:{},gk:[],zin:[],top:{h:0,d:0,z:0,i:0},cift:id==="cift"?KRIZ.cift.cift:null,pend:null,bitti:null,metin:`<b>${x.rol}</b> olarak göreve başlıyorsun. ${x.not}`,log:[]}; kSekme="durum"; kLog(`${x.ad} başladı.`); kOlayUret(); kKaydet(); kEkran();
 }
 function kMetreler(){
   const e=KEK[KD.id], bar=(ad,v,ters)=>{const r=Math.round(v), iyi=ters?100-r:r;
@@ -3950,29 +3950,61 @@ function kHarita(){
   }).join("");
   return `<div class="mapwrap"><svg viewBox="0 0 1000 ${HARITA_Y}" style="width:100%" role="img" aria-label="Krizin etkilediği iller">${yol}</svg></div><p class="mut">Kırmızı bölgeler krizden etkilenen illerdir; koyulaştıkça kriz şiddetleniyor.</p>`;
 }
-function kEkran(){
-  const x=KRIZ[KD.id], e=KEK[KD.id], o=KD.pend, olay=!KD.bitti&&o;
-  let g;
+/* Senaryo ekranı ana oyunun arayüzünü kullanır: kırmızı kimlik kartı, sekmeler ve alt bar */
+let kSekme="durum";
+function kLog(m){ if(!KD||!m) return; (KD.log=KD.log||[]).unshift(`Gün ${KD.gun}: ${m}`); KD.log.length=Math.min(KD.log.length,60); }
+function kOrt(){ return Math.round((KD.m.h+KD.m.d+KD.m.z+KD.m.i+(100-KD.s))/5); }
+function kGostergeler(){
+  const e=KEK[KD.id];
+  const bar=(ad,v,ters)=>{ const r=Math.round(v), iyi=ters?100-r:r, renk=iyi<25?"var(--red)":iyi<50?"#d97706":"var(--green)";
+    return `<div class="req"><div><span>${ad}</span><b>${r}</b></div><div class="bar"><i style="width:${r}%;background:${renk}"></i></div></div>`; };
+  return `<div class="card"><h2>Göstergeler</h2>${["h","d","z","i"].map((k,i)=>bar(e.L[i],KD.m[k])).join("")}${bar("Kriz şiddeti",KD.s,true)}</div>`;
+}
+function kDurumPaneli(){
+  const x=KRIZ[KD.id], e=KEK[KD.id], o=KD.pend;
+  const son=KD.metin?`<div class="card"><p style="margin:0">${KD.metin}</p></div>`:"";
   if(KD.bitti){
-    const ort=Math.round((KD.m.h+KD.m.d+KD.m.z+KD.m.i+(100-KD.s))/5);
-    const kazan=KD.bitti!=="cokus"&&ort>=50;
-    const karne=(kazan?"🏆 KAZANDIN":"💀 KAYBETTİN")+`<br><small>${KD.bitti==="cokus"?"Kriz kontrolden çıktı, görevden düştün.":ort>=70?"Tarihe geçtin: ülke krizi güçlü atlattı.":kazan?"Ülke krizi atlattı ama yaralar kaldı.":"Süre doldu ama ülke krizden ağır yara aldı."}</small>`;
+    const ort=kOrt(), kazan=KD.bitti!=="cokus"&&ort>=50;
+    const alt=KD.bitti==="cokus"?"Kriz kontrolden çıktı, görevden düştün.":ort>=70?"Tarihe geçtin: ülke krizi güçlü atlattı.":kazan?"Ülke krizi atlattı ama yaralar kaldı.":"Süre doldu ama ülke krizden ağır yara aldı.";
     const not=kNot(); if(!KD.kay){ KD.kay=1; try{ const L=JSON.parse(localStorage.getItem("siyasetTarih")||"[]"); L.unshift({ad:x.ad,kazan,not,ort}); localStorage.setItem("siyasetTarih",JSON.stringify(L.slice(0,10))); }catch(e){} }
-    g=`<p>${KD.metin||""}</p>${kHarita()}${kMetreler()}<h2>${karne}</h2><div class="card"><h3 style="margin-top:0">📖 Tarih kitabı notu</h3><p>${not}</p></div><p class="mut">Ortalama puan: ${ort}</p>
-      <button class="btn-red" id="kTekrar">Tekrar dene</button><button id="kMenu">Senaryolar</button><button id="kAna">Ana menü</button>`;
-  } else if(olay){
-    g=`<p class="mut">${KD.metin||""}</p><h2>Gün ${KD.gun}: ${o.b}</h2><p>${o.m}</p>${kHarita()}${kMetreler()}${o.s.map((s,i)=>`<button class="wide" data-k="${i}">${s.t}</button>`).join("")}`;
-  } else {
-    const acts=e.a.concat([KGEN]);
-    g=`<p class="mut">${KD.metin||""}</p>${kHarita()}${kMetreler()}<h3>Bugünkü eylemler <small>(${KD.ap} hak kaldı)</small></h3>
-      ${acts.map((a,i)=>`<button class="wide" data-a="${i}" ${KD.ap<1?"disabled":""}>${a[0]}</button>`).join("")}
-      <button class="btn-red" id="kBitir">Günü bitir</button><button id="kCik">Menüye dön</button>`;
+    return son+`<div class="card" style="text-align:center"><h2 style="margin:0">${kazan?"🏆 KAZANDIN":"💀 KAYBETTİN"}</h2><p class="mut">${alt}</p><div class="poll">${ort}</div><p class="mut">Ortalama puan</p></div>
+      <div class="card"><h2>📖 Tarih kitabı notu</h2><p>${not}</p></div>
+      <div class="three"><button class="btn-red" id="kTekrar">Tekrar</button><button id="kMenu">Senaryolar</button><button id="kAna">Ana menü</button></div>`;
   }
-  $("app").innerHTML=`<main class="menu"><div class="sheet"><div><p class="mut">${e.ik} ${x.ad} · Gün ${KD.gun}/${x.gun}</p>${g}</div></div></main>`;
+  if(o) return son+`<div class="card gundem"><p class="mut" style="margin:0 0 4px">Gün ${KD.gun} gündemi</p><h2>${o.b}</h2><p>${o.m}</p>${o.s.map((s,i)=>`<button class="wide" data-k="${i}" style="margin-top:8px;text-align:left">${s.t}</button>`).join("")}</div>`+kGostergeler();
+  const acts=e.a.concat([KGEN]);
+  return son+`<div class="sect"><h2>Bugünkü eylemler</h2><div class="pips">${[0,1,2].map(i=>`<i class="${i<KD.ap?"on":""}"></i>`).join("")}</div></div>
+    <div class="acts">${acts.map((a,i)=>`<button data-a="${i}" ${KD.ap<1?"disabled":""}>${a[0]}${KD.uses[i]?`<small class="mut" style="display:block">${KD.uses[i]}. kez, etkisi azalır</small>`:""}</button>`).join("")}</div>
+    <div style="height:12px"></div>`+kGostergeler();
+}
+const kHaritaPaneli=()=>`<div class="card"><h2>Etkilenen bölgeler</h2>${kHarita()}</div>`+kGostergeler();
+const kGunlukPaneli=()=>`<div class="card log"><h2>Günlük</h2>${(KD.log||[]).length?(KD.log).map(x=>{const i=x.indexOf(": ");return `<div><span>${esc(x.slice(0,i))}</span>${x.slice(i+2)}</div>`}).join(""):`<p class="mut">Henüz kayıt yok.</p>`}</div><div class="card"><h2>Senaryo</h2><p>${KRIZ[KD.id].not}</p></div>`;
+const K_SEKME={durum:["🎯","Durum",kDurumPaneli],harita:["🗺️","Harita",kHaritaPaneli],gunluk:["📰","Günlük",kGunlukPaneli]};
+function kEkran(){
+  const x=KRIZ[KD.id], e=KEK[KD.id];
+  if(!K_SEKME[kSekme]) kSekme="durum";
+  const ort=kOrt(), dugme=KD.bitti?"":KD.pend?`<button class="btn-ink" disabled>Önce kararını ver<small>Gün ${KD.gun} gündemi bekliyor</small></button>`
+    :`<button class="btn-ink" id="kBitir">Günü bitir<small>${KD.ap?`${KD.ap} eylem hakkı`:"Eylem hakkı yok"}</small></button>`;
+  $("app").innerHTML=`
+  <main class="game">
+    <header class="id">
+      <div class="idrow">${bayrak("mini")}
+        <div class="who"><h1>${e.ik} ${esc(x.ad)}</h1><div>${x.rol||"Cumhurbaşkanı"} · Tarihî senaryo</div></div>
+        <button class="icon" id="kCik" aria-label="Ana menü">☰</button></div>
+      <div class="facts uc"><div><span>Gün</span><b>${Math.min(KD.gun,x.gun)} / ${x.gun}</b></div><div><span>Kriz şiddeti</span><b>${Math.round(KD.s)}</b></div><div><span>Puan</span><b>${ort}</b></div></div>
+      <div class="ladder" role="img" aria-label="Gün ${KD.gun} / ${x.gun}">${Array.from({length:Math.min(x.gun,20)},(_,i)=>`<i class="${i<Math.round(Math.min(KD.gun,x.gun)/x.gun*Math.min(x.gun,20))?"on":""}"></i>`).join("")}</div>
+    </header>
+    ${K_SEKME[kSekme][2]()}
+  </main>
+  <nav class="dock">
+    ${dugme}
+    <div class="tabs" style="grid-template-columns:repeat(3,1fr)">${Object.entries(K_SEKME).map(([k,v])=>`<button data-ks="${k}" class="${kSekme===k?"sel":""}"><span>${v[0]}</span>${v[1]}</button>`).join("")}</div>
+  </nav>`;
   document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>kKarar(Number(b.dataset.k)));
   document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>kEylem(Number(b.dataset.a)));
+  document.querySelectorAll("[data-ks]").forEach(b=>b.onclick=()=>{ kSekme=b.dataset.ks; kEkran(); scrollTo(0,0); });
   const bag=(id,f)=>{ if($(id)) $(id).onclick=f; };
-  bag("kBitir",()=>kGun(1)); bag("kCik",baslangic); bag("kAna",baslangic);
+  bag("kBitir",()=>{ kGun(1); scrollTo(0,0); }); bag("kCik",baslangic); bag("kAna",baslangic);
   bag("kMenu",()=>{ baslangic(); krizMenu(); }); bag("kTekrar",()=>krizBaslat(KD.id));
   if(KD.bitti) kKaydet();
 }
@@ -3990,7 +4022,7 @@ function kEylem(i){
   if(KD.ap<1||KD.bitti||KD.pend) return;
   const a=KEK[KD.id].a.concat([KGEN])[i], u=KD.uses[i]||0, f=1/(1+u*.08); /* tekrar ettikçe etki azalır */
   const e={}; for(const k in a[1]) e[k]=(a[1][k]>0?a[1][k]*f:a[1][k])*.5;
-  kUygula(e); KD.uses[i]=u+1; KD.ap--; KD.metin=`${a[0]} uygulandı.`;
+  kUygula(e); KD.uses[i]=u+1; KD.ap--; KD.metin=`${a[0]} uygulandı.`; kLog(KD.metin);
   if(kCokus()) KD.bitti="cokus"; kKaydet(); kEkran();
 }
 function kKarar(i){
@@ -3998,7 +4030,7 @@ function kKarar(i){
   const s=o.s[i]; kUygula(s.e);
   KD.top=KD.top||{h:0,d:0,z:0,i:0}; for(const k in s.e) if(k in KD.top) KD.top[k]+=s.e[k];
   KD.zin=KD.zin||[]; if(!o.zin&&KD.zin.length<3){ const hd=(s.e.h||0)+(s.e.d||0); if(hd<0) KD.zin.push({g:KD.gun+4+Math.floor(Math.random()*3),t:"tepki",b:o.b}); else if((s.e.h||0)>=3) KD.zin.push({g:KD.gun+4+Math.floor(Math.random()*3),t:"destek",b:o.b}); }
-  if(o.key){ KD.s=kSinir(KD.s-(s.e.h>0||s.e.d>0?4:-3)); KD.idx++; } if(o.b==='Kararının sonucu') KD.zinSay=(KD.zinSay||0)+1; KD.pend=null; KD.metin=s.s;
+  if(o.key){ KD.s=kSinir(KD.s-(s.e.h>0||s.e.d>0?4:-3)); KD.idx++; } if(o.b==='Kararının sonucu') KD.zinSay=(KD.zinSay||0)+1; KD.pend=null; KD.metin=s.s; kLog(`<b>${o.b}</b>: ${s.t}. ${s.s}`);
   if(kCokus()) KD.bitti="cokus"; kKaydet(); kEkran();
 }
 /* Günler ilerler: her gün göstergeler aşınır, kriz şiddeti sürer; kritik günde durur */
@@ -4008,7 +4040,7 @@ function kGun(){
   for(const k in x.f) KD.m[k]=kSinir(KD.m[k]+x.f[k]*(k==="z"?.4:2.4));
   KD.s=kSinir(KD.s+1.1);
   if(kCokus()) KD.bitti="cokus"; else if(KD.gun>x.gun) KD.bitti="son";
-  if(!KD.bitti){ kOlayUret(); KD.metin=""; }
+  if(!KD.bitti){ kOlayUret(); KD.metin=""; } else kLog(KD.bitti==="cokus"?"Kriz kontrolden çıktı.":"Senaryo sona erdi.");
   kKaydet(); kEkran();
 }
 
