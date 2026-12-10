@@ -4079,75 +4079,105 @@ function kDugme(){
   return `<button class="btn-ink" id="kBitir">Günü bitir<small>${KD.ap} kriz eylemi${BH[KD.id]?` · ${KD.hk??BH[KD.id].hak} harekât`:""} · ${G.enerji} yönetim hakkı (${h} gün sonra yenilenir)</small></button>`;
 }
 /* ========== SENARYOYA ÖZEL HAREKÂT HARİTALARI (Kıbrıs 1974, Güneydoğu 1993) ==========
-   Sade sistem: bölgeye dokun, harekâtı seç. Her bölgede iki değer var:
-   a = iyi taraf (Kıbrıs: kontrol, Güneydoğu: halkın güveni), b = tehdit (Kıbrıs: tehlike, Güneydoğu: örgüt varlığı). */
-const KB_XY=(lon,lat)=>`${Math.round((lon-32.2)*380)},${Math.round((35.75-lat)*463)}`;
+   Türkiye haritasıyla aynı koordinatlar: komşu ülkeler ve Kıbrıs, Türkiye ile birlikte çizilir.
+   Her bölgede a = iyi taraf (kontrol / halkın güveni), b = tehdit (tehlike / örgüt varlığı ya da desteği). */
+const LL=(lon,lat)=>[+(2+(lon-25.665)*52).toFixed(1),+(2+(42.107-lat)*66.83).toFixed(1)];
+const LLs=L=>L.map(([a,b])=>LL(a,b).join(",")).join(" ");
 const KB_KIYI=[[32.27,35.1],[32.42,35.04],[32.55,35.15],[32.68,35.18],[32.85,35.17],[32.95,35.2],[33.02,35.38],[33.32,35.34],[33.55,35.35],[33.95,35.4],[34.25,35.55],[34.59,35.7],[34.35,35.5],[34.05,35.36],[33.95,35.12],[34.08,34.96],[33.98,34.98],[33.63,34.92],[33.62,34.81],[33.35,34.72],[33.04,34.67],[33.02,34.57],[32.88,34.66],[32.63,34.66],[32.42,34.75],[32.32,34.95]];
+/* Komşu ülkeler (Türkiye üstte çizildiği için sınır taşmaları görünmez) */
+const KOMSU={
+  suriye:[[35.6,37.3],[42.36,37.6],[41.2,34],[35.6,34]],
+  irak:[[42.36,37.6],[44.8,37.6],[45.3,36.9],[45.6,35.9],[45.6,34],[41.2,34]],
+  iran:[[44.8,37.6],[44.3,38.3],[44.3,40],[48,40],[48,34],[45.6,34],[45.6,35.9],[45.3,36.9]]};
 const BH={
-  kibris:{baslik:"Kıbrıs harekât haritası",a:"Kontrol",b:"Tehlike",hak:2,vb:"0 0 920 520",
-    not:"Amaç: Kıbrıslı Türklerin güvenliğini sağlamak ve kritik bölgeleri kontrol altına almak. Hızlı ilerleme diplomatik baskıyı artırır.",
+  kibris:{baslik:"Kıbrıs harekât haritası",a:"Kontrol",b:"Tehlike",hak:2,vb:"322 338 172 178",fs:6,
+    not:"Amaç: Kıbrıslı Türklerin güvenliğini sağlamak ve kritik bölgeleri kontrol altına almak. Birlikler Mersin'den çıkar. Hızlı ilerleme diplomatik baskıyı artırır.",
     bolge:{
-      guzelyurt:{ad:"Güzelyurt",a:5,b:55,p:[[32.6,35.8],[33.05,35.8],[33.05,35.05],[32.6,35.05]],l:[32.85,35.2]},
-      girne:{ad:"Girne",a:5,b:60,p:[[33.05,35.8],[33.7,35.8],[33.7,35.27],[33.05,35.27]],l:[33.35,35.31]},
-      lefkosa:{ad:"Lefkoşa",a:15,b:75,p:[[33.05,35.27],[33.7,35.27],[33.7,35.0],[33.05,35.0]],l:[33.37,35.15]},
-      magusa:{ad:"Gazimağusa",a:5,b:60,p:[[33.7,35.8],[35,35.8],[35,35.0],[33.7,35.0]],l:[33.95,35.22]},
-      larnaka:{ad:"Larnaka",a:0,b:45,p:[[33.3,35.0],[35,35.0],[35,34.4],[33.3,34.4]],l:[33.55,34.88]},
-      baf:{ad:"Baf ve Limasol",a:0,b:50,p:[[32,35.8],[32.6,35.8],[32.6,35.05],[33.05,35.05],[33.05,35.0],[33.3,35.0],[33.3,34.4],[32,34.4]],l:[32.75,34.85]}},
+      guzelyurt:{ad:"Güzelyurt",a:5,b:55,p:[[32.6,35.8],[33.05,35.8],[33.05,35.05],[32.6,35.05]],l:[32.84,35.24]},
+      girne:{ad:"Girne",a:5,b:60,p:[[33.05,35.8],[33.7,35.8],[33.7,35.27],[33.05,35.27]],l:[33.38,35.42]},
+      lefkosa:{ad:"Lefkoşa",a:15,b:75,p:[[33.05,35.27],[33.7,35.27],[33.7,35.0],[33.05,35.0]],l:[33.38,35.13]},
+      magusa:{ad:"Gazimağusa",a:5,b:60,p:[[33.7,35.8],[35,35.8],[35,35.0],[33.7,35.0]],l:[34.0,35.24]},
+      larnaka:{ad:"Larnaka",a:0,b:45,p:[[33.3,35.0],[35,35.0],[35,34.4],[33.3,34.4]],l:[33.62,34.85]},
+      baf:{ad:"Baf-Limasol",a:0,b:50,p:[[32,35.8],[32.6,35.8],[32.6,35.05],[33.05,35.05],[33.05,35.0],[33.3,35.0],[33.3,34.4],[32,34.4]],l:[32.8,34.86]}},
+    yazi:[["TÜRKİYE",33.0,36.75,8],["Mersin",34.45,36.82,5],["AKDENİZ",32.55,35.85,5.5]],
     ops:[
       {id:"cikarma",ik:"⚓",ad:"Çıkarma ve ilerleme",not:"Kontrol artar, diplomatik baskı ve maliyet yüksek",e:{z:-2,i:-3},a:[12,22],b:-8},
       {id:"hava",ik:"✈️",ad:"Hava desteği",not:"Tehlike hızla düşer, hazineye yük",e:{z:-3,i:-2},a:[5,9],b:-14},
       {id:"koru",ik:"🛡️",ad:"Güvenli bölge kur",not:"Sivilleri korur, halk desteği artar",e:{h:3,d:-1},a:[2,4],b:-16},
       {id:"diplo",ik:"🕊️",ad:"Yerel ateşkes görüşmesi",not:"Diplomatik güç artar, kontrol değişmez",e:{i:3},a:[0,0],b:-7}]},
-  pkk93:{baslik:"Güneydoğu harekât haritası",a:"Halkın güveni",b:"Örgüt varlığı",hak:2,vb:"675 165 330 235",
-    not:"Yalnızca askerî güç halkın güvenini düşürür, yalnızca yatırım güvenliği zayıflatır. İkisini birlikte yürüt.",
-    iller:["Diyarbakır","Mardin","Şırnak","Hakkâri","Siirt","Batman","Bitlis","Van","Muş","Bingöl","Tunceli"],
-    kamp:{ad:"Sınır ötesi kamplar",d:"M865 338L930 346L998 346L1000 396L880 396L850 372Z",l:[930,375]},
+  pkk93:{baslik:"Güneydoğu harekât haritası",a:"Halkın güveni",b:"Örgüt varlığı",hak:2,vb:"640 160 390 262",fs:9,
+    not:"Yalnızca askerî güç halkın güvenini düşürür, yalnızca yatırım güvenliği zayıflatır. Kuzey Irak'taki kamplar ve Suriye'nin desteği sürdükçe örgüt güçlenir.",
+    iller:["Diyarbakır","Mardin","Şırnak","Hakkâri","Siirt","Batman","Bitlis","Van","Muş","Bingöl","Tunceli","Şanlıurfa"],
+    dis:{
+      zap:{ad:"Zap ve Hakurk kampları",kisa:"Zap-Hakurk",tip:"kamp",p:[[43.3,37.08],[44.0,37.17],[44.62,37.2],[44.62,36.8],[43.3,36.72]],l:[43.95,36.93],b:80},
+      kandil:{ad:"Kandil kampları",kisa:"Kandil",tip:"kamp",p:[[44.62,37.0],[45.25,36.9],[45.5,36.15],[44.62,36.1]],l:[45.03,36.5],b:72},
+      suriye:{ad:"Suriye (örgüte destek)",kisa:"Suriye",tip:"suriye",l:[40.3,36.35],b:80}},
+    yazi:[["IRAK",43.3,36.25,14],["İRAN",44.95,38.3,12]],
     ops:[
-      {id:"kara",ik:"🪖",ad:"Kara operasyonu",not:"Örgüt varlığı düşer, bölgede güven biraz azalır",e:{z:-2,h:-1},a:[-5,-2],b:-17},
-      {id:"keşif",ik:"🔭",ad:"Keşif ve istihbarat",not:"Düşük maliyetli, pusu riskini azaltır",e:{z:-1,d:1},a:[0,0],b:-8},
-      {id:"sinir",ik:"🧱",ad:"Sınır ve yol güvenliği",not:"Örgüt büyümesi bu bölgede yarıya iner",e:{z:-2,d:1},a:[1,2],b:-4,kalici:1},
-      {id:"yatirim",ik:"🏗️",ad:"Yatırım ve sosyal destek",not:"Halkın güveni artar, hazineye yük",e:{z:-3,h:2},a:[10,15],b:-2},
-      {id:"diyalog",ik:"🤝",ad:"Yerel yönetimle diyalog",not:"Güven artar, örgüt eleman bulmakta zorlanır",e:{h:1,i:1},a:[6,9],b:-4},
-      {id:"sinirOtesi",ik:"🚁",ad:"Sınır ötesi harekât",not:"Yalnızca kamplarda; örgüt tüm bölgede zayıflar, uluslararası tepki",e:{z:-4,i:-4},a:[0,0],b:-28,kamp:1}]}
+      {id:"kara",ik:"🪖",ad:"Kara operasyonu",not:"Örgüt varlığı düşer, bölgede güven biraz azalır",e:{z:-2,h:-1},a:[-5,-2],b:-17,tip:"il"},
+      {id:"kesif",ik:"🔭",ad:"Keşif ve istihbarat",not:"Düşük maliyetli, pusu riskini azaltır",e:{z:-1,d:1},a:[0,0],b:-8,tip:"il"},
+      {id:"sinir",ik:"🧱",ad:"Sınır ve yol güvenliği",not:"Örgüt büyümesi bu bölgede yarıya iner",e:{z:-2,d:1},a:[1,2],b:-4,kalici:1,tip:"il"},
+      {id:"yatirim",ik:"🏗️",ad:"Yatırım ve sosyal destek",not:"Halkın güveni artar, hazineye yük",e:{z:-3,h:2},a:[10,15],b:-2,tip:"il"},
+      {id:"diyalog",ik:"🤝",ad:"Yerel yönetimle diyalog",not:"Güven artar, örgüt eleman bulmakta zorlanır",e:{h:1,i:1},a:[6,9],b:-4,tip:"il"},
+      {id:"sinirOtesi",ik:"🚁",ad:"Sınır ötesi harekât",not:"Kamplar zayıflar, sızma azalır; Irak ve dünyadan tepki",e:{z:-4,i:-4},a:[0,0],b:-28,tip:"kamp"},
+      {id:"hava",ik:"✈️",ad:"Kamplara hava harekâtı",not:"Kara harekâtından ucuz ama daha az etkili",e:{z:-2,i:-2},a:[0,0],b:-15,tip:"kamp"},
+      {id:"irakIs",ik:"🤝",ad:"Kuzey Irak yönetimiyle iş birliği",not:"Kampların büyümesi yavaşlar, diplomasi güçlenir",e:{i:2},a:[0,0],b:-7,tip:"kamp"},
+      {id:"suriyeBaski",ik:"📜",ad:"Suriye'ye diplomatik baskı",not:"Örgüte desteği azaltır, kamplar yavaş büyür",e:{i:-1},a:[0,0],b:-12,tip:"suriye"},
+      {id:"yigınak",ik:"🛡️",ad:"Suriye sınırına askerî yığınak",not:"Destek hızla düşer ama gerilim ve maliyet yüksek",e:{i:-4,z:-3,d:2},a:[0,0],b:-25,tip:"suriye"}]}
 };
 let kbSecili=null;
-function bhDurum(){ /* bölge durumlarını kurar */
+const bhDis=k=>!!(BH[KD.id].dis&&BH[KD.id].dis[k]);
+const bhTip=k=>bhDis(k)?BH[KD.id].dis[k].tip:"il";
+function bhDurum(){
   const H=BH[KD.id]; if(!H) return null;
   if(!KD.b){ KD.b={};
     if(H.bolge) for(const [k,x] of Object.entries(H.bolge)) KD.b[k]={a:x.a,b:x.b};
-    else { for(const il of H.iller) KD.b[il]={a:Math.round(rnd(35,55)),b:Math.round(["Şırnak","Hakkâri","Siirt","Mardin"].includes(il)?rnd(60,75):rnd(35,55))}; KD.b.kamp={a:0,b:85}; }
+    else for(const il of H.iller) KD.b[il]={a:Math.round(rnd(35,55)),b:Math.round(["Şırnak","Hakkâri","Siirt","Mardin"].includes(il)?rnd(60,75):rnd(30,55))};
     KD.hk=H.hak; }
+  if(H.dis){ /* eski kayıtlarda tek "kamp" bölgesi vardı */
+    if(KD.b.kamp){ KD.b.zap=KD.b.kamp; delete KD.b.kamp; }
+    for(const [k,x] of Object.entries(H.dis)) if(!KD.b[k]) KD.b[k]={a:0,b:x.b};
+    for(const il of H.iller) if(!KD.b[il]) KD.b[il]={a:45,b:40}; }
   return KD.b;
 }
-const bhAd=k=>{ const H=BH[KD.id]; return H.bolge?H.bolge[k].ad:k==="kamp"?H.kamp.ad:k; };
+const bhAd=k=>{ const H=BH[KD.id]; return H.bolge?H.bolge[k].ad:bhDis(k)?H.dis[k].ad:k; };
 function bhRenk(v){ const t=v/100; return `rgb(${Math.round(222-12*t)},${Math.round(226-196*t)},${Math.round(232-200*t)})`; }
+function bhYazi(x,y,t,fs,kalin){ return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="${kalin?800:700}" fill="${kalin?"#64748b":"#111"}" style="pointer-events:none;paint-order:stroke" stroke="#fff" stroke-width="${fs/3.5}">${t}</text>`; }
 function bhHarita(){
-  const H=BH[KD.id], B=bhDurum(); let yol="", etiket="";
+  const H=BH[KD.id], B=bhDurum(), fs=H.fs;
+  const kenar=k=>`stroke="${kbSecili===k?"#111":"#fff"}" stroke-width="${kbSecili===k?fs/3.5:fs/9}"`;
+  const komsu=Object.entries(KOMSU).map(([k,L])=>{ const tik=H.dis&&H.dis[k];
+    return `<polygon ${tik?`data-kb="${k}" style="cursor:pointer"`:""} points="${LLs(L)}" fill="${tik?bhRenk(B[k].b):"#cbd5e1"}" ${tik?kenar(k):`stroke="#fff" stroke-width="${fs/9}"`}><title>${tik?H.dis[k].ad:k}</title></polygon>`; }).join("");
+  const ilce=H.iller||[];
+  const tr=Object.entries(SINIR).map(([il,[d]])=>{ const bu=ilce.includes(il)&&B[il];
+    return `<path ${bu?`data-kb="${il}" style="cursor:pointer"`:""} d="${d}" fill="${bu?bhRenk(bu.b):"#e2e8f0"}" ${bu?kenar(il):`stroke="#fff" stroke-width="${fs/9}"`}><title>${esc(il)}</title></path>`; }).join("");
+  let ust="", etiket="";
   if(H.bolge){
-    yol=`<defs><clipPath id="kbKiyi"><polygon points="${KB_KIYI.map(([x,y])=>KB_XY(x,y)).join(" ")}"/></clipPath></defs>
-      <rect x="0" y="0" width="920" height="520" fill="#bfdcf2"/>
-      <g clip-path="url(#kbKiyi)">${Object.entries(H.bolge).map(([k,x])=>`<polygon data-kb="${k}" points="${x.p.map(([a,b])=>KB_XY(a,b)).join(" ")}" fill="${bhRenk(B[k].b)}" stroke="${kbSecili===k?"#111":"#fff"}" stroke-width="${kbSecili===k?5:3}" style="cursor:pointer"><title>${x.ad}</title></polygon>`).join("")}</g>
-      <polygon points="${KB_KIYI.map(([x,y])=>KB_XY(x,y)).join(" ")}" fill="none" stroke="#475569" stroke-width="2"/>`;
-    etiket=Object.entries(H.bolge).map(([k,x])=>{ const [px,py]=KB_XY(x.l[0],x.l[1]).split(",");
-      return `<text x="${px}" y="${py}" text-anchor="middle" font-size="36" font-weight="700" fill="#111" style="pointer-events:none;paint-order:stroke" stroke="#fff" stroke-width="6">${x.ad}</text><text x="${px}" y="${+py+36}" text-anchor="middle" font-size="30" fill="#111" style="pointer-events:none;paint-order:stroke" stroke="#fff" stroke-width="4">🇹🇷 %${Math.round(B[k].a)}</text>`; }).join("");
+    ust=`<defs><clipPath id="kbKiyi"><polygon points="${LLs(KB_KIYI)}"/></clipPath></defs>
+      <g clip-path="url(#kbKiyi)">${Object.entries(H.bolge).map(([k,x])=>`<polygon data-kb="${k}" points="${LLs(x.p)}" fill="${bhRenk(B[k].b)}" ${kenar(k)} style="cursor:pointer"><title>${x.ad}</title></polygon>`).join("")}</g>
+      <polygon points="${LLs(KB_KIYI)}" fill="none" stroke="#475569" stroke-width="${fs/8}"/>`;
+    etiket=Object.entries(H.bolge).map(([k,x])=>{ const [px,py]=LL(x.l[0],x.l[1]); return bhYazi(px,py,x.ad,fs)+bhYazi(px,py+fs*1.05,`%${Math.round(B[k].a)}`,fs*.9); }).join("");
+    /* Mersin'den çıkış oku */
+    const [mx,my]=LL(34.4,36.6), [gx,gy]=LL(33.4,35.5);
+    ust+=`<path d="M${mx} ${my} Q ${(mx+gx)/2+12} ${(my+gy)/2} ${gx} ${gy}" fill="none" stroke="#c8102e" stroke-width="${fs/5}" stroke-dasharray="${fs/2} ${fs/3}" marker-end="url(#ok)"/><defs><marker id="ok" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c8102e"/></marker></defs>`;
   } else {
-    yol=Object.entries(SINIR).map(([il,[d]])=>{ const bu=B[il];
-      return `<path ${bu?`data-kb="${il}" style="cursor:pointer"`:""} d="${d}" fill="${bu?bhRenk(bu.b):"#e5e7eb"}" stroke="${kbSecili===il?"#111":"#fff"}" stroke-width="${kbSecili===il?2.5:1}"><title>${esc(il)}</title></path>`; }).join("")
-      +`<path data-kb="kamp" d="${H.kamp.d}" fill="${bhRenk(B.kamp.b)}" stroke="${kbSecili==="kamp"?"#111":"#fff"}" stroke-width="${kbSecili==="kamp"?2.5:1}" stroke-dasharray="4 3" style="cursor:pointer"><title>${H.kamp.ad}</title></path>`;
-    etiket=H.iller.concat("kamp").map(il=>{ const [x,y]=il==="kamp"?H.kamp.l:[SINIR[il][1],SINIR[il][2]];
-      return `<text x="${x}" y="${y}" text-anchor="middle" font-size="11" font-weight="700" fill="#111" style="pointer-events:none;paint-order:stroke" stroke="#fff" stroke-width="3">${il==="kamp"?"Kamplar":il}</text>`; }).join("");
+    ust=Object.entries(H.dis).filter(([,x])=>x.p).map(([k,x])=>`<polygon data-kb="${k}" points="${LLs(x.p)}" fill="${bhRenk(B[k].b)}" ${kenar(k)} stroke-dasharray="${fs/3} ${fs/5}" style="cursor:pointer"><title>${x.ad}</title></polygon>`).join("");
+    etiket=H.iller.map(il=>bhYazi(SINIR[il][1],SINIR[il][2],il,fs*.95)).join("")
+      +Object.values(H.dis).map(x=>{ const [px,py]=LL(x.l[0],x.l[1]); return bhYazi(px,py,x.kisa,fs*1.05); }).join("");
   }
-  return `<svg viewBox="${H.vb}" style="width:100%;display:block;border-radius:12px;background:#bfdcf2" role="img" aria-label="${H.baslik}">${yol}${etiket}</svg>
+  const yazi=(H.yazi||[]).map(([t,lo,la,f])=>{ const [x,y]=LL(lo,la); return bhYazi(x,y,t,f,1); }).join("");
+  return `<svg viewBox="${H.vb}" style="width:100%;display:block;border-radius:12px;background:${H.bolge?"#bfdcf2":"#cbd5e1"}" role="img" aria-label="${H.baslik}">${komsu}${tr}${ust}${yazi}${etiket}</svg>
     <div class="aciklama"><span><i style="background:${bhRenk(15)}"></i>Düşük ${H.b.toLocaleLowerCase("tr")}</span><span><i style="background:${bhRenk(85)}"></i>Yüksek ${H.b.toLocaleLowerCase("tr")}</span></div>`;
 }
 function bhKarti(){
-  const H=BH[KD.id], B=bhDurum(), ortB=Math.round(Object.values(B).reduce((t,x)=>t+x.b,0)/Object.keys(B).length);
-  const sec=kbSecili&&B[kbSecili]?kbSecili:null;
-  const panel=sec?`<h3 style="margin:12px 0 6px">${bhAd(sec)}</h3>
-    ${cubuk(H.a,B[sec].a,Math.round(B[sec].a),B[sec].a,B[sec].a>=60)}${cubuk(H.b,B[sec].b,Math.round(B[sec].b),B[sec].b,false)}
+  const H=BH[KD.id], B=bhDurum(), icL=Object.keys(B).filter(k=>!bhDis(k)), ortB=Math.round(icL.reduce((t,k)=>t+B[k].b,0)/icL.length);
+  const sec=kbSecili&&B[kbSecili]?kbSecili:null, tip=sec&&bhTip(sec);
+  const etk=sec&&tip!=="il"&&!H.bolge?`<p class="mut" style="margin:0 0 8px">${tip==="suriye"?"Suriye'nin desteği yüksekse kamplar daha hızlı güçlenir.":"Kamplar güçlüyse Türkiye'deki illerde örgüt varlığı daha hızlı artar."}</p>`:"";
+  const panel=sec?`<h3 style="margin:12px 0 6px">${bhAd(sec)}</h3>${etk}
+    ${tip==="il"?cubuk(H.a,B[sec].a,Math.round(B[sec].a),B[sec].a,B[sec].a>=60):""}${cubuk(tip==="suriye"?"Örgüte destek":tip==="kamp"?"Kamp gücü":H.b,B[sec].b,Math.round(B[sec].b),B[sec].b,false)}
     ${B[sec].sinir?'<p class="mut">🧱 Sınır güvenliği kuruldu.</p>':""}
-    <div class="acts">${H.ops.filter(o=>KD.id!=="pkk93"||(sec==="kamp"?o.kamp:!o.kamp)).map(o=>`<button data-kop="${o.id}" ${KD.hk<1||KD.bitti||KD.pend||(o.kalici&&B[sec].sinir)?"disabled":""}><span class="emo">${o.ik}</span>${o.ad}<small>${o.not}</small></button>`).join("")}</div>`
-    :`<p class="mut" style="margin-top:10px">Harekât için haritada bir bölgeye dokun.</p>`;
+    <div class="acts">${H.ops.filter(o=>H.bolge||o.tip===tip).map(o=>`<button data-kop="${o.id}" ${KD.hk<1||KD.bitti||KD.pend||(o.kalici&&B[sec].sinir)?"disabled":""}><span class="emo">${o.ik}</span>${o.ad}<small>${o.not}</small></button>`).join("")}</div>`
+    :`<p class="mut" style="margin-top:10px">Harekât için haritada bir bölgeye dokun.${H.dis?" Kamplara ve Suriye'ye de dokunabilirsin.":""}</p>`;
   return `<div class="card"><div class="sect" style="margin:0 0 8px"><h2>${KEK[KD.id].ik} ${H.baslik}</h2><div class="pips">${Array.from({length:H.hak},(_,i)=>`<i class="${i<KD.hk?"on":""}"></i>`).join("")}</div></div>
     <p class="mut" style="margin-bottom:8px">${H.not} Günde ${H.hak} harekât hakkın var. Ortalama ${H.b.toLocaleLowerCase("tr")}: ${ortB}.</p>
     ${KD.pend?'<p class="mut"><b>Önce Oyun sekmesindeki gündem kararını ver.</b></p>':""}
@@ -4155,31 +4185,32 @@ function bhKarti(){
 }
 function bhHarekat(id){
   const H=BH[KD.id], B=bhDurum(), k=kbSecili, o=H.ops.find(x=>x.id===id);
-  if(!o||!B[k]||KD.hk<1||KD.bitti||KD.pend) return;
+  if(!o||!B[k]||KD.hk<1||KD.bitti||KD.pend||(!H.bolge&&o.tip!==bhTip(k))) return;
   KD.hk--; const g=.6+KD.m.d/125; /* askerî hazırlık / güvenlik etkiyi büyütür */
   const ra=rnd(o.a[0],o.a[1]), rb=o.b*g*rnd(.8,1.2);
   B[k].a=kSinir(B[k].a+ra); B[k].b=kSinir(B[k].b+rb);
   if(o.kalici) B[k].sinir=1;
-  if(o.kamp) for(const il in B) if(il!=="kamp") B[il].b=kSinir(B[il].b-6*g);
-  /* Güneydoğu: yalnızca askerî yöntem, bölgede güveni düşürür */
+  if(id==="sinirOtesi") for(const il in B) if(!bhDis(il)) B[il].b=kSinir(B[il].b-5*g);
   const e={}; for(const x in o.e) e[x]=o.e[x]*.5; kUygula(e);
-  let m=`${o.ik} ${bhAd(k)}: ${o.ad.toLocaleLowerCase("tr")} yapıldı. ${H.a} ${ra>=0?"+":""}${Math.round(ra)}, ${H.b.toLocaleLowerCase("tr")} ${Math.round(rb)}.`;
-  /* Risk: tehdit yüksek bölgede saldırı harekâtı kayıpla sonuçlanabilir */
-  if(["cikarma","kara"].includes(id)&&Math.random()<B[k].b/260){ kUygula({h:-3,d:-2}); m+=" Harekâtta kayıp verildi; kamuoyu sarsıldı."; }
+  const ad=bhDis(k)?H.dis[k].kisa:bhAd(k);
+  let m=`${o.ik} ${ad}: ${o.ad.toLocaleLowerCase("tr")} yapıldı. ${bhTip(k)==="il"||H.bolge?`${H.a} ${ra>=0?"+":""}${Math.round(ra)}, `:""}${bhTip(k)==="suriye"?"destek":bhTip(k)==="kamp"?"kamp gücü":H.b.toLocaleLowerCase("tr")} ${Math.round(rb)}.`;
+  if(["cikarma","kara","sinirOtesi"].includes(id)&&Math.random()<B[k].b/260){ kUygula({h:-3,d:-2}); m+=" Harekâtta kayıp verildi; kamuoyu sarsıldı."; }
+  if(id==="yigınak"&&Math.random()<.2){ kUygula({i:-4}); m+=" Arap Birliği ve Batı'dan sert tepki geldi."; }
   KD.metin=m; kLog(m);
   if(kCokus()) KD.bitti="cokus"; kaydet(); ciz();
 }
-/* Her gün: tehdit kendiliğinden değişir, bölgelerin ortalaması kriz göstergelerine yansır */
 function bhGun(){
   const H=BH[KD.id]; if(!H) return; const B=bhDurum(); KD.hk=H.hak;
+  const kampO=H.dis?(B.zap.b+B.kandil.b)/2:0;
   for(const k in B){ const x=B[k];
     if(H.bolge) x.b=kSinir(x.b+(1.6-x.a/45)*rnd(.5,1.3));
-    else if(k==="kamp") x.b=kSinir(x.b+rnd(.5,2));
-    else x.b=kSinir(x.b+(1.3-x.a/55+B.kamp.b/120)*rnd(.4,1.2)*(x.sinir?.5:1));
-    if(!H.bolge&&k!=="kamp"&&x.b>65) x.a=kSinir(x.a-.6); }
-  const L=Object.entries(B).filter(([k])=>k!=="kamp").map(([,x])=>x), oa=L.reduce((t,x)=>t+x.a,0)/L.length, ob=L.reduce((t,x)=>t+x.b,0)/L.length;
+    else if(k==="suriye") x.b=kSinir(x.b+rnd(0,.8));
+    else if(bhDis(k)) x.b=kSinir(x.b+rnd(.4,1.6)*(.5+B.suriye.b/100));
+    else x.b=kSinir(x.b+(1.3-x.a/55+kampO/120)*rnd(.4,1.2)*(x.sinir?.5:1));
+    if(!H.bolge&&!bhDis(k)&&x.b>65) x.a=kSinir(x.a-.6); }
+  const L=Object.entries(B).filter(([k])=>!bhDis(k)).map(([,x])=>x), oa=L.reduce((t,x)=>t+x.a,0)/L.length, ob=L.reduce((t,x)=>t+x.b,0)/L.length;
   KD.s=kSinir(KD.s+(ob-50)/45); KD.m.d=kSinir(KD.m.d+(50-ob)/60);
-  if(H.bolge) KD.m.i=kSinir(KD.m.i-Math.max(0,oa-40)/120); /* Kıbrıs: kontrol arttıkça uluslararası baskı */
+  if(H.bolge) KD.m.i=kSinir(KD.m.i-Math.max(0,oa-40)/120);
   else KD.m.h=kSinir(KD.m.h+(oa-50)/70);
 }
 
