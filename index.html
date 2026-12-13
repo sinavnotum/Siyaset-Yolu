@@ -1432,8 +1432,19 @@ const IL_OZEL = {
   Tunceli:{dem:.6,yeni:5,chp:5,akp:.4,tip:5},Ardahan:{dem:.4,yeni:2.5,chp:2.5},Kars:{dem:.6,mhp:2},"Bingöl":{dem:.45,akp:1.7},
   Mersin:{dem:1.7},Adana:{dem:1.3},"İstanbul":{dem:1.3},"Kırklareli":{yeni:1.15,chp:1.15},Hatay:{tip:2.5},Kilis:{mhp:1.4}
 };
+/* İl geleneği: 2023 genel seçim ve 31 Mart 2024 yerel seçim sonuçlarından esinlenen ince ayar.
+   Güçlü gelenek (CHP kıyı ve batı illeri, DEM Doğu/Güneydoğu) o partinin katsayısını artırır; gerçek sonuç değildir.
+   chp: güçlü CHP, chpHafif: CHP'ye yatkın ama yarışmalı, akp: AK Parti kalesi, mhp: MHP'nin güçlü olduğu iller. */
+const GELENEK = {
+  chp:"İzmir,Aydın,Muğla,Antalya,Mersin,Çanakkale,Edirne,Kırklareli,Tekirdağ,Eskişehir,Ankara,İstanbul,Balıkesir,Manisa,Denizli,Adana,Bursa,Yalova",
+  chpHafif:"Zonguldak,Bartın,Bolu,Giresun,Kırşehir,Uşak,Kütahya,Afyonkarahisar,Burdur,Bilecik,Kastamonu,Sinop,Artvin,Amasya,Ardahan,Kırıkkale",
+  akp:"Rize,Trabzon,Erzurum,Konya,Kayseri,Bayburt,Sakarya,Kocaeli,Düzce,Karabük,Bingöl,Elazığ,Malatya,Gaziantep,Hatay,Kahramanmaraş,Niğde,Ordu,Samsun,Aksaray,Çorum,Isparta,Adıyaman,Şanlıurfa,Sivas,Yozgat,Nevşehir,Kilis",
+  mhp:"Çankırı,Erzincan,Gümüşhane,Tokat,Karaman,Osmaniye"
+};
+const GEL_KAT = {chp:{chp:1.8,yeni:1.8,akp:.6,iyi:.9,tip:1.3},chpHafif:{chp:3.2,yeni:3.2,akp:.7},akp:{akp:1.3,chp:.5,yeni:.5},mhp:{mhp:2.2,akp:.9}};
+const gelenekKat = (il,id) => { for(const g in GELENEK) if(GELENEK[g].split(",").includes(il)) return (GEL_KAT[g]||{})[id]||1; return 1; };
 const bolgesi = il => Object.keys(BOLGE).find(b=>BOLGE[b].iller.split(",").includes(il)) || "marmara";
-const ilKatsayi = (il,id) => (BOLGE[bolgesi(il)].k[id]||1)*((IL_OZEL[il]||{})[id]||1)*(.9+karma(il+id)*.2);
+const ilKatsayi = (il,id) => (BOLGE[bolgesi(il)].k[id]||1)*((IL_OZEL[il]||{})[id]||1)*gelenekKat(il,id)*(.9+karma(il+id)*.2);
 /* İl oyları, nüfus ağırlıklı ortalaması ülke oyuna eşit olacak biçimde dengelenir */
 let ilOnbellek={anahtar:"",tablo:null};
 function ilTablosu(){
@@ -4125,6 +4136,44 @@ const BH={
       {id:"suriyeBaski",ik:"📜",ad:"Suriye'ye diplomatik baskı",not:"Örgüte desteği azaltır, kamplar yavaş büyür",e:{i:-1},a:[0,0],b:-12,tip:"suriye"},
       {id:"yigınak",ik:"🛡️",ad:"Suriye sınırına askerî yığınak",not:"Destek hızla düşer ama gerilim ve maliyet yüksek",e:{i:-4,z:-3,d:2},a:[0,0],b:-25,tip:"suriye"}]}
 };
+/* Diğer senaryolar: etkilenen iller (KEK.il) dokunulabilir; her ilde yardım/kapasite (a) ve sorun şiddeti (b) var */
+const BH_GENEL={
+  deprem:["Deprem bölgesi müdahale haritası","Yardım ulaşımı","Yıkım ve ihtiyaç","Yıkımın en ağır olduğu iller ilk sıradadır. Arama kurtarma, barınma ve altyapıyı illere göre yönet.",[
+    ["kurtar","🚁","Arama kurtarma ekibi","Enkaz altındakilere ulaşır, yıkım hızla düşer",{d:2,z:-2},[2,4],-17],
+    ["barinma","⛺","Barınma ve gıda","Yardım ulaşımı artar, halk rahatlar",{h:2,z:-2},[10,15],-6],
+    ["altyapi","🏗️","Altyapıyı onar","Yol, su ve elektrik; kalıcı iyileşme",{d:1,z:-3},[5,8],-9]]],
+  banka:["Finans krizi haritası","Piyasa güveni","Panik ve çöküş","Büyük şehirlerde bankalara hücum başladı. Bankaları ve esnafı şehir şehir sakinleştir.",[
+    ["likidite","🏦","Bankalara likidite ver","Panik hızla azalır, hazineye yük",{z:-3,h:1},[3,6],-16],
+    ["esnaf","🤝","Esnaf ve sendikalarla görüş","Güven artar, halk desteği yükselir",{h:2,d:1},[9,13],-6],
+    ["mesaj","📺","Güven mesajı ver","Ucuz ama etkisi sınırlı",{h:1},[4,6],-8]]],
+  meclis:["Kurtuluş Savaşı cephe haritası","Cephe desteği","İsyan ve baskı","İç bölgelerde isyan ve baskı sürüyor. İkmal, ikna ve halka çağrıyla cepheleri ayakta tut.",[
+    ["ikmal","🐎","Cepheye ikmal gönder","Cephe desteği artar, hazineyi yorar",{d:3,z:-2},[9,14],-7],
+    ["ikna","🤝","İsyancılarla ikna görüşmesi","İsyan ve baskı azalır",{h:1,d:1},[2,4],-13],
+    ["seslen","📣","Köy köy halka seslen","Halk desteği artar",{h:3},[6,9],-5]]],
+  buhran:["Ekonomik buhran haritası","Çiftçi ve esnaf refahı","Kıtlık ve yoksulluk","Kıtlık tarım illerini vuruyor. Alım, kamu işi ve takasla illeri rahatlat.",[
+    ["alim","🌾","Çiftçiden alım yap","Refah artar, kıtlık azalır",{h:2,z:-3},[8,12],-9],
+    ["kamu","🛤️","Kamu işleri başlat","İstihdam yaratır, hazineyi yorar",{h:2,d:1,z:-3},[6,10],-6],
+    ["takas","🚢","Takas anlaşması yap","Kıtlığı ucuza kapatır",{i:2,z:1},[0,2],-13]]],
+  anarsi:["Sokak olayları haritası","Halkın güveni","Sokak şiddeti","Şiddet büyük şehirlere ve belli illere yayılıyor. Güvenlik ve uzlaşmayı birlikte yürüt.",[
+    ["emniyet","👮","Emniyeti takviye et","Şiddet hızla düşer, halk güveni zedelenebilir",{d:3,z:-2},[-3,0],-17],
+    ["uzlasma","🤝","Uzlaşma görüşmesi","Güven artar, şiddet yavaş düşer",{h:2,d:1},[9,13],-7],
+    ["cagri","📻","Sükunet çağrısı","Hafif ama ucuz etki",{h:2},[4,6],-8]]],
+  pandemi:["Salgın haritası","Sağlık kapasitesi","Vaka yoğunluğu","Salgın büyük şehirlerden yayılıyor. Hastane, test ve bilgilendirmeyi illere göre dağıt.",[
+    ["hastane","🏥","Hastane kapasitesi artır","Kapasite artar, vakalar yönetilebilir olur",{d:2,z:-3},[10,14],-10],
+    ["test","💉","Test ve temas takibi","Yayılma hızla düşer",{d:2,z:-2},[2,4],-16],
+    ["bilgi","📺","Halkı bilgilendir","Uyumu artırır, ucuz",{h:3},[4,6],-7]]],
+  multeci:["Göç ve sığınmacı haritası","Uyum ve düzen","Yoğunluk ve gerilim","Sınır illerinde yoğunluk ve gerilim artıyor. Kamp, uyum ve yerel halkla görüşmeyi birlikte yürüt.",[
+    ["kamp","⛺","Kamp kapasitesini artır","Yoğunluk düşer, hazineyi yorar",{d:2,z:-3},[3,5],-15],
+    ["uyum","🏫","Uyum ve eğitim programı","Düzen artar, gerilim yavaş düşer",{h:1,z:-2},[9,13],-6],
+    ["yerel","📢","Yerel halkla görüş","Gerilim azalır, halk desteği artar",{h:3},[5,8],-8]]],
+  yangin:["Orman yangını haritası","Müdahale gücü","Yangın şiddeti","Yangınlar kıyı ve Ege'de yayılıyor. Ekip, hava desteği ve önlemi illere göre dağıt.",[
+    ["ekip","🚒","Söndürme ekibi gönder","Yangın hızla söner",{d:2,z:-2},[2,4],-18],
+    ["hava","✈️","Uçak ve helikopter","Büyük yangınlarda etkili, pahalı",{z:-3,i:1},[3,6],-13],
+    ["onlem","🧯","Önleme hattı aç","Kalıcı: bu ilde yangın yayılması yarıya iner",{d:1,z:-1},[8,12],-5,1]]]
+};
+for(const [id,[baslik,a,b,not,ops]] of Object.entries(BH_GENEL))
+  BH[id]={baslik,a,b,hak:2,vb:"0 0 1000 425",fs:11,komsuYok:1,not,iller:KEK[id].il.slice(),
+    ops:ops.map(([oid,ik,ad,nt,e,aa,bb,kalici])=>({id:oid,ik,ad,not:nt,e,a:aa,b:bb,tip:"il",kalici}))};
 let kbSecili=null;
 const bhDis=k=>!!(BH[KD.id].dis&&BH[KD.id].dis[k]);
 const bhTip=k=>bhDis(k)?BH[KD.id].dis[k].tip:"il";
@@ -4132,7 +4181,7 @@ function bhDurum(){
   const H=BH[KD.id]; if(!H) return null;
   if(!KD.b){ KD.b={};
     if(H.bolge) for(const [k,x] of Object.entries(H.bolge)) KD.b[k]={a:x.a,b:x.b};
-    else for(const il of H.iller) KD.b[il]={a:Math.round(rnd(35,55)),b:Math.round(["Şırnak","Hakkâri","Siirt","Mardin"].includes(il)?rnd(60,75):rnd(30,55))};
+    else H.iller.forEach((il,i)=>KD.b[il]={a:Math.round(rnd(30,50)),b:Math.round((H.komsuYok?i<3:["Şırnak","Hakkâri","Siirt","Mardin"].includes(il))?rnd(60,75):rnd(30,55))});
     KD.hk=H.hak; }
   if(H.dis){ /* eski kayıtlarda tek "kamp" bölgesi vardı */
     if(KD.b.kamp){ KD.b.zap=KD.b.kamp; delete KD.b.kamp; }
@@ -4144,9 +4193,14 @@ const bhAd=k=>{ const H=BH[KD.id]; return H.bolge?H.bolge[k].ad:bhDis(k)?H.dis[k
 function bhRenk(v){ const t=v/100; return `rgb(${Math.round(222-12*t)},${Math.round(226-196*t)},${Math.round(232-200*t)})`; }
 function bhYazi(x,y,t,fs,kalin){ return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="${kalin?800:700}" fill="${kalin?"#64748b":"#111"}" style="pointer-events:none;paint-order:stroke" stroke="#fff" stroke-width="${fs/3.5}">${t}</text>`; }
 function bhHarita(){
-  const H=BH[KD.id], B=bhDurum(), fs=H.fs;
+  const H=BH[KD.id], B=bhDurum(); let fs=H.fs, vb=H.vb;
+  if(H.komsuYok){ /* etkilenen illere göre yakınlaştır */
+    const P=H.iller.map(il=>[SINIR[il][1],SINIR[il][2]]), pad=55;
+    let x0=Math.min(...P.map(q=>q[0]))-pad, x1=Math.max(...P.map(q=>q[0]))+pad, y0=Math.min(...P.map(q=>q[1]))-pad, y1=Math.max(...P.map(q=>q[1]))+pad;
+    let w=Math.max(x1-x0,260), h=Math.max(y1-y0,w*.55); const cx=(x0+x1)/2, cy=(y0+y1)/2;
+    if(h<(x1-x0)*.5) h=(x1-x0)*.5; x0=Math.max(0,cx-w/2); y0=Math.max(0,cy-h/2); vb=`${Math.round(x0)} ${Math.round(y0)} ${Math.round(w)} ${Math.round(h)}`; fs=Math.max(6.5,w/38); }
   const kenar=k=>`stroke="${kbSecili===k?"#111":"#fff"}" stroke-width="${kbSecili===k?fs/3.5:fs/9}"`;
-  const komsu=Object.entries(KOMSU).map(([k,L])=>{ const tik=H.dis&&H.dis[k];
+  const komsu=H.komsuYok?"":Object.entries(KOMSU).map(([k,L])=>{ const tik=H.dis&&H.dis[k];
     return `<polygon ${tik?`data-kb="${k}" style="cursor:pointer"`:""} points="${LLs(L)}" fill="${tik?bhRenk(B[k].b):"#cbd5e1"}" ${tik?kenar(k):`stroke="#fff" stroke-width="${fs/9}"`}><title>${tik?H.dis[k].ad:k}</title></polygon>`; }).join("");
   const ilce=H.iller||[];
   const tr=Object.entries(SINIR).map(([il,[d]])=>{ const bu=ilce.includes(il)&&B[il];
@@ -4161,12 +4215,12 @@ function bhHarita(){
     const [mx,my]=LL(34.4,36.6), [gx,gy]=LL(33.4,35.5);
     ust+=`<path d="M${mx} ${my} Q ${(mx+gx)/2+12} ${(my+gy)/2} ${gx} ${gy}" fill="none" stroke="#c8102e" stroke-width="${fs/5}" stroke-dasharray="${fs/2} ${fs/3}" marker-end="url(#ok)"/><defs><marker id="ok" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c8102e"/></marker></defs>`;
   } else {
-    ust=Object.entries(H.dis).filter(([,x])=>x.p).map(([k,x])=>`<polygon data-kb="${k}" points="${LLs(x.p)}" fill="${bhRenk(B[k].b)}" ${kenar(k)} stroke-dasharray="${fs/3} ${fs/5}" style="cursor:pointer"><title>${x.ad}</title></polygon>`).join("");
+    ust=Object.entries(H.dis||{}).filter(([,x])=>x.p).map(([k,x])=>`<polygon data-kb="${k}" points="${LLs(x.p)}" fill="${bhRenk(B[k].b)}" ${kenar(k)} stroke-dasharray="${fs/3} ${fs/5}" style="cursor:pointer"><title>${x.ad}</title></polygon>`).join("");
     etiket=H.iller.map(il=>bhYazi(SINIR[il][1],SINIR[il][2],il,fs*.95)).join("")
-      +Object.values(H.dis).map(x=>{ const [px,py]=LL(x.l[0],x.l[1]); return bhYazi(px,py,x.kisa,fs*1.05); }).join("");
+      +Object.values(H.dis||{}).map(x=>{ const [px,py]=LL(x.l[0],x.l[1]); return bhYazi(px,py,x.kisa,fs*1.05); }).join("");
   }
   const yazi=(H.yazi||[]).map(([t,lo,la,f])=>{ const [x,y]=LL(lo,la); return bhYazi(x,y,t,f,1); }).join("");
-  return `<svg viewBox="${H.vb}" style="width:100%;display:block;border-radius:12px;background:${H.bolge?"#bfdcf2":"#cbd5e1"}" role="img" aria-label="${H.baslik}">${komsu}${tr}${ust}${yazi}${etiket}</svg>
+  return `<svg viewBox="${vb}" style="width:100%;display:block;border-radius:12px;background:${H.bolge?"#bfdcf2":H.komsuYok?"#eef2f7":"#cbd5e1"}" role="img" aria-label="${H.baslik}">${komsu}${tr}${ust}${yazi}${etiket}</svg>
     <div class="aciklama"><span><i style="background:${bhRenk(15)}"></i>Düşük ${H.b.toLocaleLowerCase("tr")}</span><span><i style="background:${bhRenk(85)}"></i>Yüksek ${H.b.toLocaleLowerCase("tr")}</span></div>`;
 }
 function bhKarti(){
@@ -4175,7 +4229,7 @@ function bhKarti(){
   const etk=sec&&tip!=="il"&&!H.bolge?`<p class="mut" style="margin:0 0 8px">${tip==="suriye"?"Suriye'nin desteği yüksekse kamplar daha hızlı güçlenir.":"Kamplar güçlüyse Türkiye'deki illerde örgüt varlığı daha hızlı artar."}</p>`:"";
   const panel=sec?`<h3 style="margin:12px 0 6px">${bhAd(sec)}</h3>${etk}
     ${tip==="il"?cubuk(H.a,B[sec].a,Math.round(B[sec].a),B[sec].a,B[sec].a>=60):""}${cubuk(tip==="suriye"?"Örgüte destek":tip==="kamp"?"Kamp gücü":H.b,B[sec].b,Math.round(B[sec].b),B[sec].b,false)}
-    ${B[sec].sinir?'<p class="mut">🧱 Sınır güvenliği kuruldu.</p>':""}
+    ${B[sec].sinir?'<p class="mut">🛡️ Kalıcı önlem alındı: sorun bu bölgede yarı hızla büyür.</p>':""}
     <div class="acts">${H.ops.filter(o=>H.bolge||o.tip===tip).map(o=>`<button data-kop="${o.id}" ${KD.hk<1||KD.bitti||KD.pend||(o.kalici&&B[sec].sinir)?"disabled":""}><span class="emo">${o.ik}</span>${o.ad}<small>${o.not}</small></button>`).join("")}</div>`
     :`<p class="mut" style="margin-top:10px">Harekât için haritada bir bölgeye dokun.${H.dis?" Kamplara ve Suriye'ye de dokunabilirsin.":""}</p>`;
   return `<div class="card"><div class="sect" style="margin:0 0 8px"><h2>${KEK[KD.id].ik} ${H.baslik}</h2><div class="pips">${Array.from({length:H.hak},(_,i)=>`<i class="${i<KD.hk?"on":""}"></i>`).join("")}</div></div>
@@ -4528,7 +4582,7 @@ function haritaPaneli(){
   const dolu=(G.ziyaret[il]||0)>=18, pay=ilParti(il);
   return `<div class="card"><h2>Türkiye haritası</h2>
     <div class="tempo secim">${[["destek","Desteğim"],["parti","Partiler"],["teskilat","Teşkilat"]].map(([k,a])=>`<button data-hm="${k}" class="${haritaModu===k?"sel":""}">${a}</button>`).join("")}</div>
-    <div class="zoom"><span class="mut">Ülke geneli desteğin: <b>%${Math.round(ulusal)}</b></span>
+    <div class="zoom"><span class="mut">${haritaModu==="parti"?"Her ilde önde olan parti":haritaModu==="teskilat"?"Teşkilat kurduğun ilçeler":"İllere göre desteğin"}</span>
       <button class="icon" id="uzak" aria-label="Uzaklaştır" ${yakinlik<=1?"disabled":""}>−</button><button class="icon" id="yaklas" aria-label="Yakınlaştır" ${yakinlik>=4?"disabled":""}>+</button></div>
     ${haritaCiz(oy,false)}</div>
   <div class="card"><label for="ilSec">İl</label><select id="ilSec">${[...TUM_ILLER].sort((a,b)=>a.localeCompare(b,"tr")).map(i=>`<option ${i===il?"selected":""}>${i}</option>`).join("")}</select>
