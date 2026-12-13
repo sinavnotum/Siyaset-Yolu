@@ -139,6 +139,12 @@ input,select{width:100%;background:var(--soft);border:1px solid var(--line);bord
 @keyframes bantKay{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.bant .kay{white-space:normal;padding:6px 0}.bant .kay>div{animation:none}}
 .ipucu p{margin:6px 0 12px}
+#muzikCalar{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));width:min(320px,calc(100vw - 24px));background:var(--card);border-radius:16px;box-shadow:0 6px 24px rgba(21,28,48,.28);overflow:hidden;z-index:30}
+#muzikCalar iframe{display:block;width:100%;border:0}
+#muzikCalar .mzBar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 12px;font-size:13px}
+#muzikCalar .mzBar button{width:auto;min-height:0;padding:4px 10px;margin-left:6px;font-size:12px;border-radius:10px}
+#muzikCalar.mzGizli{width:150px}
+#muzikCalar.mzGizli iframe{height:1px;opacity:.01;pointer-events:none}
 .mapwrap{overflow-x:auto;margin-bottom:8px;-webkit-overflow-scrolling:touch;background:var(--soft);border-radius:12px}
 .mapwrap svg{display:block;height:auto}
 .il{cursor:pointer;stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke}
@@ -4487,6 +4493,7 @@ function fonCal(){
 }
 /* Fon müziği: muzik.mp3 ilk girişte bir kez indirilip cihazda saklanır (Cache API); sonraki açılışlarda internetsiz çalar.
    İndirme bitene kadar sessiz kalınır; dosya alınamazsa kodla üretilen ezgi devreye girer. */
+let disMuzik=null; /* Spotify / YouTube çaları açıkken oyunun fon müziği susar */
 let muzikDosya=null, muzikHata=false, muzikUrl=null, muzikYukleniyor=false;
 /* Kayıtlı kopya varsa onu kullanır; yoksa müziği hemen akıtarak çalar ve arka planda cihaza kaydeder */
 async function muzikYukle(){
@@ -4505,7 +4512,7 @@ function muzikNesne(){
   muzikDosya.volume=ses.seviye; return muzikDosya;
 }
 function fonAyarla(){
-  const calsin=ses.muzik&&AC&&!document.hidden;
+  const calsin=ses.muzik&&AC&&!document.hidden&&!disMuzik;
   if(calsin&&!muzikUrl&&!muzikHata) muzikYukle();
   const dosya=calsin&&!muzikHata&&muzikUrl;
   if(dosya){ const m=muzikNesne(); if(m.paused){ const p=m.play(); if(p&&p.catch) p.catch(e=>{ if(e&&e.name!=="NotAllowedError") muzikYedek(); }); } /* izin verilmezse sonraki dokunuşta yeniden denenir */ }
@@ -4547,6 +4554,59 @@ document.addEventListener("click",o=>{
 ["pointerdown","touchend","keydown"].forEach(o=>document.addEventListener(o,()=>{ if(ses.muzik&&sesHazir()) fonAyarla(); },true));
 document.addEventListener("visibilitychange",()=>{ if(!AC) return; if(document.hidden) AC.suspend(); else AC.resume(); fonAyarla(); });
 
+/* ========== MÜZİK ÇALAR: Spotify ve YouTube (YouTube Music bağlantıları dahil) ==========
+   Çalar, #app dışındaki sabit bir kutuda durur; sekme değişince ya da ekran yenilenince müzik kesilmez.
+   Spotify resmî gömülü çaları, YouTube resmî gömülü çaları kullanılır (YouTube Music'in ayrı bir gömülü çaları yoktur). */
+const MZ_KAYIT="siyasetMuzikLink";
+function muzikBaglantisi(t){
+  t=String(t||"").trim(); if(!t) return null;
+  let m=t.match(/^spotify:(playlist|album|track|artist|episode|show):([A-Za-z0-9]{10,30})$/);
+  if(!m) m=t.match(/^https?:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?(?:embed\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]{10,30})/i);
+  if(m) return {tur:"spotify",ad:"Spotify",src:`https://open.spotify.com/embed/${m[1].toLowerCase()}/${m[2]}?utm_source=generator`};
+  let u; try{ u=new URL(t); }catch(e){ return null; }
+  const h=u.hostname.replace(/^(www|m)\./,""), ID=/^[\w-]{6,50}$/;
+  let v=null, l=null;
+  if(h==="youtu.be") v=u.pathname.slice(1);
+  else if(h==="youtube.com"||h==="music.youtube.com"){ v=u.searchParams.get("v"); l=u.searchParams.get("list"); const s=u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/); if(s) v=s[1]; }
+  else return null;
+  if(v&&!ID.test(v)) v=null; if(l&&!ID.test(l)) l=null;
+  if(!v&&!l) return null;
+  const ad=h==="music.youtube.com"?"YouTube Music":"YouTube", ek="autoplay=1&playsinline=1&rel=0";
+  return {tur:"youtube",ad,src:v?`https://www.youtube-nocookie.com/embed/${v}?${ek}${l?`&list=${l}`:""}`:`https://www.youtube-nocookie.com/embed/videoseries?list=${l}&${ek}`};
+}
+function muzikCal(b){
+  let k=$("muzikCalar"); if(!k){ k=document.createElement("div"); k.id="muzikCalar"; document.body.appendChild(k); }
+  disMuzik=b;
+  k.className="";
+  k.innerHTML=`<div class="mzBar"><b>🎵 ${b.ad}</b><span><button id="mzKucuk">Küçült</button><button id="mzKapat" aria-label="Çaları kapat">✕</button></span></div>
+    <iframe src="${b.src}" title="${b.ad} çalar" height="${b.tur==="spotify"?152:180}" allow="autoplay; encrypted-media; clipboard-write; fullscreen" referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>`;
+  $("mzKapat").onclick=muzikDurdur;
+  $("mzKucuk").onclick=()=>{ const g=k.classList.toggle("mzGizli"); $("mzKucuk").textContent=g?"Göster":"Küçült"; };
+  fonAyarla(); /* oyunun kendi müziği susar */
+}
+function muzikDurdur(){
+  const k=$("muzikCalar"); if(k) k.remove();
+  disMuzik=null; fonAyarla();
+  if($("mzDur")) $("mzDur").disabled=true; if($("mzNot")) $("mzNot").textContent="Durduruldu.";
+}
+function muzikKarti(){
+  let son=""; try{ son=localStorage.getItem(MZ_KAYIT)||""; }catch(e){}
+  return `<div class="card" id="mzKart"><h2>🎵 Müzik</h2><p class="mut" style="margin-bottom:10px">Spotify ya da YouTube / YouTube Music bağlantısı yapıştır, oyunda çalsın. Çalarken oyunun kendi fon müziği susar.</p>
+    <input id="mzLink" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Spotify veya YouTube bağlantısı" value="${esc(son)}">
+    <div class="two" style="margin-top:10px"><button class="btn-ink" id="mzCal">Çal</button><button id="mzDur" ${disMuzik?"":"disabled"}>Durdur</button></div>
+    <p class="mut" id="mzNot" style="margin-top:8px">${disMuzik?`Çalıyor: ${disMuzik.ad}.`:"Spotify'a giriş yapmadıysan yalnızca 30 saniyelik önizleme çalar. Şarkı, albüm ya da çalma listesi bağlantısı olur."}</p></div>`;
+}
+function muzikBagla(){
+  if(!$("mzCal")) return;
+  $("mzCal").onclick=()=>{
+    const b=muzikBaglantisi($("mzLink").value);
+    if(!b){ $("mzNot").textContent="Bu bağlantı tanınmadı. Spotify (şarkı, albüm, çalma listesi) ya da YouTube / YouTube Music bağlantısı yapıştır."; return; }
+    try{ localStorage.setItem(MZ_KAYIT,$("mzLink").value.trim()); }catch(e){}
+    muzikCal(b); $("mzNot").textContent=`Çalıyor: ${b.ad}.`; $("mzDur").disabled=false;
+  };
+  $("mzDur").onclick=muzikDurdur;
+}
+
 /* ========== ANA MENÜ VE KARAKTER ========== */
 function baslangic(){
   const kayit=yukle();
@@ -4564,6 +4624,7 @@ function baslangic(){
       ${kayit?'<button id="yedekAl">Kaydı yedekle</button>':""}
       <button id="yedekYukle">Yedekten yükle</button>
       <button id="sesAyar">Ses ayarları</button>
+      <button id="muzikBtn">🎵 Müzik (Spotify, YouTube)</button>
       <button id="temaBtn">🎨 Görünüm</button>
       <button id="nasil">Nasıl oynanır?</button>
       ${kurulumIstegi?'<button id="kur">Uygulamayı yükle</button>':""}
@@ -4572,7 +4633,7 @@ function baslangic(){
   </main>`;
   if(kayit) $("devam").onclick=()=>{G=kayit;sekme="oyun";seciliIl=null;kuyrukTemizle();ciz();scrollTo(0,0);if(G.skandalAktif)skandalPenceresi();else if(G.kurultay)kurultayPenceresi();else if(G.kamp&&G.kamp.kalan<=0)sandik();};
   $("yeni").onclick=olustur;
-  $("sesAyar").onclick=sesPenceresi; $("temaBtn").onclick=temaPenceresi;
+  $("sesAyar").onclick=sesPenceresi; $("muzikBtn").onclick=()=>modal(muzikKarti(),[{t:"Kapat"}],muzikBagla); $("temaBtn").onclick=temaPenceresi;
   $("senaryo").onclick=senaryoSec; $("yedekYukle").onclick=yedekYukle; if($("yedekAl")) $("yedekAl").onclick=yedekAl;
   if(kurulumIstegi&&$("kur")) $("kur").onclick=()=>{ kurulumIstegi.prompt(); kurulumIstegi=null; $("kur").remove(); };
   $("nasil").onclick=()=>modal(`<h2>Nasıl oynanır?</h2>
@@ -4800,6 +4861,7 @@ function profilPaneli(){
   return `<div class="card"><h2>Profil</h2>
       <p class="mut" style="margin-bottom:12px">${yas()} yaşında${G.cins?`, ${G.cins==="kadin"?"kadın":"erkek"}`:""}, ${MESLEK[G.meslek].ad.toLocaleLowerCase("tr")}. Zorluk: ${zorluk().ad.toLocaleLowerCase("tr")}.</p>
       ${Object.entries(STAT).map(([k,v])=>cubuk(v,G.s[k],Math.floor(G.s[k]),G.s[k])).join("")}</div>
+    ${muzikKarti()}
     ${butceKarti()}
     ${aileKarti()}
     ${ozelKarti()}
@@ -4879,7 +4941,7 @@ function ciz(){
   document.querySelectorAll(".game [data-il]").forEach(g=>g.onclick=()=>{seciliIl=g.dataset.il;ciz();});
   const ata=(id,f,olay="onclick")=>{ if($(id)) $(id)[olay]=f; };
   ata("aileVakit",aileVakit); ata("tanis",tanis); ata("bulus",bulus); ata("kontrol",kontrol); ata("hobiYap",hobiYap); ata("dugunSade",()=>evlen(false)); ata("dugunBuyuk",()=>evlen(true)); document.querySelectorAll("[data-hobi]").forEach(b=>b.onclick=()=>hobiSec(b.dataset.hobi)); ata("aileTatil",aileTatil); ata("aday",adayOl); ata("tartisma",tartisma); ata("ittifak",ittifak); ata("arastir",arastir);
-  ata("hileBtn",hileUygula); ata("secHile",hilePenceresi); ata("refBtn",referandumPenceresi); ata("muhDiyalog",muhDiyalog); ata("muhBaski",muhBaski); ata("vergiAffi",vergiAffi); ata("vergiDenetim",vergiDenetimi); ata("partiBtn",partiSec); ata("kurBtn",partiKurPenceresi); ata("menuBtn",baslangic); ata("next",donemBitir); ata("tekrar",olustur); ata("halef",halefSec); bagla("gv",guvenlikSec); bagla("ipu",ipucuIlerle);
+  ata("hileBtn",hileUygula); ata("secHile",hilePenceresi); ata("refBtn",referandumPenceresi); ata("muhDiyalog",muhDiyalog); ata("muhBaski",muhBaski); ata("vergiAffi",vergiAffi); ata("vergiDenetim",vergiDenetimi); ata("partiBtn",partiSec); ata("kurBtn",partiKurPenceresi); ata("menuBtn",baslangic); ata("next",donemBitir); ata("tekrar",olustur); ata("halef",halefSec); bagla("gv",guvenlikSec); muzikBagla(); bagla("ipu",ipucuIlerle);
   ata("eskiYetki",()=>{eskiYetkiler=!eskiYetkiler;ciz();}); ata("karanlik",()=>{karanlikAcik=!karanlikAcik;ciz();}); ata("iade",iadeEt); ata("ortbas",ortbas);
   ata("ziyaret",()=>ilZiyareti(seciliIl||G.il));
   ata("ilceAc",ilceAc); ata("ortakSec",ortakSec); ata("masaDevam",masaPenceresi); ata("basinBtn",basinToplantisi); ata("imza",imzaTopla); ata("bagimsiz",bagimsizAday); ata("borclan",borclan); ata("borcOde",borcOde); ata("argeYatirim",argeYatirim); ata("orduGuclendir",orduGuclendir);

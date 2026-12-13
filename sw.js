@@ -1,4 +1,4 @@
-const SURUM="siyaset-cb57b09e9f";
+const SURUM="muzik-1";
 const DOSYALAR=["./","index.html"];
 const DIS=["upload.wikimedia.org","fonts.googleapis.com","fonts.gstatic.com"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(SURUM).then(c=>c.addAll(DOSYALAR)).then(()=>self.skipWaiting())));
