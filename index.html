@@ -110,7 +110,7 @@ input,select{width:100%;background:var(--soft);border:1px solid var(--line);bord
 .log div{font-size:14px;padding:10px 0;border-bottom:1px solid var(--line)}
 .log div:last-child{border:0}
 .log span{display:block;color:var(--mut);font-size:12px}
-.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-top:6px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;margin-top:6px}
 .tabs button{border:0;background:transparent;padding:5px 0;color:var(--mut);font-size:12px;border-radius:10px}
 .tabs button span{display:block;font-size:18px;line-height:1.3}
 .tabs button.sel{background:var(--ink);color:var(--onink,#fff)}
@@ -3666,7 +3666,7 @@ function aileKarti(){
 }
 
 /* ---- Özel hayat: ilişki, evlilik, çocuk, sağlık, hobi ---- */
-const oz = () => { const A=G.aile; if(A.saglik===undefined) Object.assign(A,{saglik:80,es:null,iliski:null,cocuk:[],hobi:null,sonCocuk:0}); return A; };
+const oz = () => { const A=G.aile; if(A.saglik===undefined) Object.assign(A,{saglik:80,es:null,iliski:null,cocuk:[],hobi:null,sonCocuk:0}); if(!A.cevre) A.cevre=[]; return A; };
 const ES_MESLEK = {
   ogretmen:{ad:"öğretmen",not:"İtibarını destekler",e:{itibar:.4}},
   gazeteci:{ad:"gazeteci",not:"Tanınırlığını destekler",e:{tanin:.4}},
@@ -3694,12 +3694,12 @@ function tanis(){
 function bulus(){
   const A=oz(), I=A.iliski;
   if(!I||I.yakinlik>=4||!harca(1,0)) return;
-  I.yakinlik++; huzurDegis(6); G.yorgunluk=Math.max(0,G.yorgunluk-8); bitir(`${I.ad} ile güzel vakit geçirdin.`);
+  I.yakinlik++; I.son=G.tur; huzurDegis(6); G.yorgunluk=Math.max(0,G.yorgunluk-8); bitir(`${I.ad} ile güzel vakit geçirdin.`);
 }
 function evlen(buyuk){
   const A=oz(), I=A.iliski, u=dugunUcreti(buyuk);
   if(!I||I.yakinlik<4||G.para<u||!harca(1,0)) return;
-  G.para-=u; A.es={ad:I.ad,m:I.m,tur:G.tur}; A.iliski=null; A.sonCocuk=G.tur; huzurDegis(25);
+  G.para-=u; A.es={ad:I.ad,m:I.m,tur:G.tur,k:I.k,cins:I.cins}; A.iliski=null; A.sonCocuk=G.tur; huzurDegis(25);
   const d=etki(buyuk?{tanin:6,teskilat:3}:{itibar:5}); log(`${A.es.ad} ile evlendin.`); cal("mutlu");
   ozPencere("Evlendiniz",`${A.es.ad} ile ${buyuk?"herkesin konuştuğu bir düğün yaptınız":"sade bir törenle hayatınızı birleştirdiniz"}.`,d);
 }
@@ -3718,11 +3718,13 @@ function kontrol(){
 function ozelDonemi(){
   const A=oz();
   A.saglik=sinirla(A.saglik-(.8+(G.yorgunluk>=60?2.5:0)+Math.max(0,yas()-45)*.05)*zorluk().yipranma+(A.es&&A.es.m==="doktor"?1.2:0),0,100);
+  cevreDonemi();
   if(A.es&&A.huzur>=50&&ES_MESLEK[A.es.m].e) etki(ES_MESLEK[A.es.m].e);
   if(A.saglik<30&&Math.random()<.3){
     G.enerji=Math.min(G.enerji,2); A.saglik+=25; log("Hastaneye yattın.");
     modal(`<h2>Hastaneye yattın</h2><p>Bedenin uyarı verdi. Bu dönem en fazla <b>2 eylem hakkın</b> var.</p>`); return true;
   }
+  if(iliskiOlay()) return true;
   for(const c of A.cocuk){
     const y=Math.floor((G.tur-c.tur)/4);
     if((G.tur-c.tur)%4===0&&(y===6||y===12||y===18)){
@@ -3748,13 +3750,132 @@ function ozelKarti(){
       ${A.cocuk.map(c=>`<p>🧒 ${esc(c.ad)}, ${Math.floor((G.tur-c.tur)/4)} yaşında</p>`).join("")}`
     :A.iliski?`<p><b>${esc(A.iliski.ad)}</b> ile görüşüyorsun. <span class="mut">Yakınlık ${A.iliski.yakinlik} / 4</span></p>
       ${A.iliski.yakinlik<4?`<button class="wide" id="bulus" ${dis()}>Buluş<small>1 eylem hakkı</small></button>`:`<div class="two"><button id="dugunSade" ${dis(G.para<dugunUcreti(false))}>Sade nikâh<small>${tl(dugunUcreti(false))}, itibar</small></button><button id="dugunBuyuk" ${dis(G.para<dugunUcreti(true))}>Büyük düğün<small>${tl(dugunUcreti(true))}, tanınırlık</small></button></div>`}`
-    :`<button class="wide" id="tanis" ${dis()}>Yeni insanlarla tanış<small>1 eylem hakkı</small></button>`;
+    :`<p class="mut">Şu an kimseyle görüşmüyorsun. Tanışmak için yukarıdaki sosyal çevre kartını kullan.</p>`;
   return `<div class="card"><h2>İlişki ve sağlık</h2>${iliski}
     ${haneGideri()?`<p class="mut">Hane gideri: dönemde ${tl(haneGideri())}.</p>`:""}
     ${cubuk("Sağlık",0,`${Math.round(A.saglik)} / 100`,A.saglik,A.saglik>=30)}
     <button class="wide" id="kontrol" ${dis(A.saglik>=90||G.para<Math.round(25000*zorluk().maliyet))}>Sağlık kontrolü<small>${tl(Math.round(25000*zorluk().maliyet))}, 1 eylem hakkı</small></button>
     <h3>Hobi</h3><div class="three">${Object.entries(HOBI).map(([k,h])=>`<button data-hobi="${k}" class="${A.hobi===k?"sel":""}">${h.ik} ${h.ad}<small>${h.not}</small></button>`).join("")}</div>
     ${A.hobi?`<button class="wide" id="hobiYap" ${dis()}>${HOBI[A.hobi].ad} için vakit ayır<small>1 eylem hakkı</small></button>`:""}</div>`;
+}
+
+/* ========== ÖZEL HAYAT SEKMESİ: tanışma kanalları, çevre, ilişki anlaşmazlıkları ========== */
+const AD_E=["Mehmet","Emre","Kerem","Burak","Onur","Serkan","Caner","Barış","Tolga","Arda","Selim","Can","Ozan","Kaan","Yiğit","Alper","Volkan","Murat","Cem","Taner","Berk","Oğuz","Deniz","Koray"];
+const AD_K=["Elif","Zeynep","Selin","Merve","Ceren","Aslı","Burcu","Gizem","Pınar","Ece","Derya","Nehir","İrem","Seda","Dilara","Melis","Esra","Hande","Tuğçe","Buse","Sibel","Nazlı","Yağmur","Büşra"];
+const KARAKTER={esprili:"esprili",ciddi:"ciddi ve planlı",sanat:"sanat meraklısı",sporcu:"sporcu",siyaset:"siyaset meraklısı",ev:"ev insanı"};
+const KANAL={
+  app:{ik:"💘",ad:"Flört uygulaması",not:"Hızlı eşleşme, ama ekran görüntüsü riski",ilgi:[45,75]},
+  insta:{ik:"📸",ad:"Instagram'dan yaz",not:"Tanınırlığın işe yarar, mesajlar sızabilir",ilgi:[30,60]},
+  davet:{ik:"🎉",ad:"Arkadaş ortamına katıl",not:"Güvenli, ilgi yavaş artar",ilgi:[30,55]},
+  tanit:{ik:"🤝",ad:"Ortak arkadaş tanıştırsın",not:"En güvenlisi, güçlü başlangıç",ilgi:[50,70]}
+};
+const hedefCins = () => { const A=oz(); return A.ilgi||(G.cins==="kadin"?"erkek":G.cins==="erkek"?"kadin":"herkes"); };
+function kisiUret(kaynak){
+  const A=oz(), h=hedefCins(), c=h==="herkes"?sec(["kadin","erkek"]):h, ks=KANAL[kaynak].ilgi;
+  const kullanilan=[...A.cevre,A.iliski,A.es].filter(Boolean).map(x=>x.ad);
+  const havuz=(c==="kadin"?AD_K:AD_E).filter(a=>!G.ad.startsWith(a)&&!kullanilan.includes(a));
+  const t=kaynak==="insta"?Math.round((G.s.tanin||0)/8):0;
+  return {id:Math.floor(Math.random()*1e9),ad:sec(havuz.length?havuz:(c==="kadin"?AD_K:AD_E)),cins:c,yas:Math.max(18,yas()+Math.round(rnd(-7,6))),m:sec(Object.keys(ES_MESLEK)),k:sec(Object.keys(KARAKTER)),kaynak,ilgi:Math.round(rnd(ks[0],ks[1])+t)};
+}
+const kisiYazi = x => `${esc(x.ad)}, ${x.yas}, ${ES_MESLEK[x.m].ad}<small>${KARAKTER[x.k]}</small>`;
+function kisiEkle(x){
+  const A=oz(); A.cevre.push(x);
+  if(A.cevre.length>8){ A.cevre.sort((a,b)=>b.ilgi-a.ilgi); A.cevre.length=8; }
+}
+function kanalAc(k){
+  const A=oz(), K=KANAL[k];
+  if(!harca(1,0)) return;
+  const L=[0,1,2].map(()=>kisiUret(k)).filter((x,i,a)=>a.findIndex(y=>y.ad===x.ad)===i);
+  modal(`<h2>${K.ik} ${K.ad}</h2><p>${k==="app"?"Profillere göz atıyorsun. Üç kişi dikkatini çekti.":k==="insta"?"Hikâyene yanıt verenler ve ortak takip ettiklerin arasından üç kişi öne çıktı.":k==="davet"?"Ortamda birkaç kişiyle sohbet ettin.":"Ortak bir arkadaşın seni üç kişiyle tanıştırmayı önerdi."}</p>`,
+    L.map(x=>({t:kisiYazi(x),f:()=>{
+      kisiEkle(x); let ek="";
+      if(k==="app"&&Math.random()<.1+G.sev*.03){ ek=" Ama bir profil ekran görüntüsü alınıp dolaşıma girdi. "+etki({itibar:-4}); }
+      else if(k==="insta"&&G.sev>=3&&Math.random()<.1){ ek=" Yazışmanın ekran görüntüsü sosyal medyada dolaştı. "+etki({itibar:-3,tanin:2}); }
+      else if(k==="app"&&Math.random()<.08){ ek=" Profil sahte çıktı, hevesin kaçtı."; x.ilgi=0; }
+      A.cevre=A.cevre.filter(y=>y.ilgi>0); log(`${x.ad} ile iletişime geçtin.`); ozPencere(K.ad,`${esc(x.ad)} ile yazışmaya başladın.${ek}`);
+    }})).concat({t:"Kimseyi seçme",f:()=>{ kaydet(); ciz(); }}));
+}
+function kisiYaz(id){
+  const A=oz(), x=A.cevre.find(y=>y.id===id); if(!x||!harca(1,0)) return;
+  const r=Math.random(), m=r<.2?[-6,`${x.ad} geç cevap verdi, sohbet soğuk kaldı.`]:r<.65?[14,`${x.ad} ile keyifli bir yazışma oldu.`]:[20,`${x.ad} ile saatlerce konuştunuz. Ortak çok şey var.`];
+  x.ilgi=sinirla(x.ilgi+m[0],0,100); if(x.ilgi<=0){ A.cevre=A.cevre.filter(y=>y!==x); m[1]=`${x.ad} seni sessize aldı.`; }
+  bitir(m[1]);
+}
+function kisiCagir(id){
+  const A=oz(), x=A.cevre.find(y=>y.id===id); if(!x||A.iliski||A.es||!harca(1,0)) return;
+  const p=sinirla(x.ilgi/100+((G.s.itibar||0)+(G.s.tanin||0))/600-.05,.05,.95);
+  if(Math.random()<p){
+    A.iliski={ad:x.ad,cins:x.cins,m:x.m,k:x.k,yakinlik:1,son:G.tur}; A.cevre=A.cevre.filter(y=>y!==x); A.sonIliski=G.tur; huzurDegis(6);
+    log(`${x.ad} ile görüşmeye başladın.`); cal&&cal("mutlu"); ozPencere("Buluşma",`${esc(x.ad)} teklifini kabul etti. Birlikte güzel bir akşam geçirdiniz.`);
+  } else {
+    x.ilgi-=18; const g=x.ilgi<=0; if(g) A.cevre=A.cevre.filter(y=>y!==x);
+    bitir(g?`${x.ad} teklifini reddetti ve seni engelledi.`:`${x.ad} şimdilik zamanı olmadığını söyledi.`);
+  }
+}
+function kisiBirak(id){ const A=oz(); A.cevre=A.cevre.filter(y=>y.id!==id); kaydet(); ciz(); }
+function ilgiSec(v){ oz().ilgi=v; kaydet(); ciz(); }
+function iliskiBitir(neden){ const A=oz(), I=A.iliski; if(!I) return; A.iliski=null; huzurDegis(-8); log(`${I.ad} ile yollarınız ayrıldı.`); ozPencere("Ayrılık",`${esc(I.ad)} ile yollarınız ayrıldı. ${neden}`); }
+/* İlişki ve evlilikteki anlaşmazlıklar: dönem sonunda çağrılır, pencere açarsa true döner */
+const IL_OLAY=[
+  {b:"Siyaset üzerine tartışma",m:"Akşam yemeğinde politikalarını eleştirdi.",k:"siyaset",s:[
+    {t:"Dinle, tartışma<small>Sakin kal</small>",ya:0,hz:3,n:"Konuşup anlaştınız."},
+    {t:"Sert cevap ver<small>Gerilir</small>",ya:-1,hz:-8,n:"Tartışma büyüdü, sofra kalktı."}]},
+  {b:"Vakit ayıramıyorsun",m:"“Programın yüzünden hep ertelediğin sözler var.” diyor.",k:"ev",s:[
+    {t:"Programı bırakıp git<small>1 eylem hakkı</small>",e:1,ya:1,hz:8,n:"Aldığın vakit iyi geldi."},
+    {t:"Özür dile, söz ver<small>Bedava ama geçici</small>",ya:0,hz:-2,n:"Şimdilik yumuşadı."},
+    {t:"Bir şey söyleme",ya:-1,hz:-8,n:"Küstü, mesafe koydu."}]},
+  {b:"Kıskançlık krizi",m:"Telefonundaki yazışmaları sorguluyor.",k:"ciddi",s:[
+    {t:"Açıkça konuş<small>Güven artar</small>",ya:1,hz:2,n:"Açık konuşmak ikinizi rahatlattı."},
+    {t:"Savun, kızarak cevap ver",ya:-1,hz:-10,n:"Güven sarsıldı."}]},
+  {b:"Ekran görüntüsü korkusu",m:"Eski mesajlarının dışarı sızabileceğinden endişeli.",k:"sanat",s:[
+    {t:"Gizlilik ayarlarını birlikte düzelt",ya:1,hz:3,n:"İkiniz de rahatladınız."},
+    {t:"“Abartıyorsun” de",ya:-1,hz:-6,n:"Kırıldı."}]},
+  {b:"Eski sevgili çıkagelmiş",m:"Eski sevgilin bir etkinlikte seni görüp yaklaştı, fotoğraf paylaşıldı.",k:"esprili",s:[
+    {t:"Durumu açıkla<small>Dürüstlük</small>",ya:0,hz:2,n:"Açıklaman kabul gördü."},
+    {t:"Olayı geç, kapat",ya:-1,hz:-6,n:"Söylenti büyüdü, huzursuzluk çıktı."}]},
+  {b:"Aile görüşmesi",m:"Ailesiyle tanışmanı istiyor. Programın dolu.",k:"ev",s:[
+    {t:"Gidip tanış<small>1 eylem hakkı</small>",e:1,ya:1,hz:6,n:"Aile seni sevdi."},
+    {t:"Ertele",ya:-1,hz:-5,n:"Hayal kırıklığı yaşadı."}]},
+  {b:"Hobi çatışması",m:"Hafta sonlarını farklı geçirmek istiyorsunuz.",k:"sporcu",s:[
+    {t:"Ortak bir şey bul<small>Uzlaşma</small>",ya:0,hz:4,n:"Birlikte yürüyüşe çıktınız."},
+    {t:"Kendi planına devam et",ya:-1,hz:-5,n:"Ayrı yerlerde vakit geçirdiniz."}]},
+  {b:"Paraya dair tartışma",m:"Harcamalar yüzünden gerginlik çıktı.",k:"ciddi",s:[
+    {t:"Ortak bütçe yapın",ya:1,hz:3,n:"Plan yaptınız."},
+    {t:"Konuyu kapat",ya:-1,hz:-6,n:"Mesele içinde kaldı."}]}
+];
+function iliskiOlay(){
+  const A=oz(), I=A.iliski, E=A.es, P=I||E; if(!P) return false;
+  if(I&&G.tur-(I.son||0)>=6&&I.yakinlik<4){ I.yakinlik--; I.son=G.tur; if(I.yakinlik<=0){ iliskiBitir("Uzun süredir görüşemediniz."); return true; } log(`${I.ad} ile mesafe açıldı.`); }
+  if(G.kamp||G.tur-(A.sonIliski||0)<5||Math.random()>=.3) return false;
+  A.sonIliski=G.tur;
+  const O=sec(E&&!I?IL_OLAY.filter(o=>o.s.every(s=>!s.ya||s.ya<=1)):IL_OLAY), mat=P.k===O.k;
+  modal(`<h2>${esc(O.b)}</h2><p>${esc(P.ad)}${mat?" (" +KARAKTER[P.k]+")":""}: ${O.m}</p>`,O.s.map(s=>({t:s.t,off:s.e&&G.enerji<1,f:()=>{
+    if(s.e) G.enerji--;
+    let ya=s.ya<0&&mat?-2:s.ya; huzurDegis(s.hz*(mat&&s.hz<0?1.5:1));
+    if(I){ I.yakinlik=sinirla(I.yakinlik+ya,0,4); I.son=G.tur; }
+    log(`${P.ad}: ${s.n}`); if(I&&I.yakinlik<=0){ iliskiBitir(s.n); return; }
+    ozPencere(O.b,s.n+(I?` Yakınlık ${I.yakinlik} / 4.`:""));
+  }})));
+  return true;
+}
+function cevreDonemi(){ const A=oz(); A.cevre.forEach(x=>x.ilgi-=4); A.cevre=A.cevre.filter(x=>x.ilgi>0); }
+function sosyalKarti(){
+  const A=oz(), e=G.enerji<1||!!G.bitti, h=hedefCins();
+  const sec3=[["kadin","Kadınlar"],["erkek","Erkekler"],["herkes","Herkes"]];
+  return `<div class="card"><h2>💬 Sosyal çevre</h2>
+    <p class="mut" style="margin-bottom:8px">Aile kurarak başlamadın. İstersen yeni insanlarla tanış, tanıştıklarını zamanla tanı. İlgi her dönem biraz azalır.</p>
+    <h3>Kimlerle tanışmak istersin?</h3><div class="three">${sec3.map(([k,a])=>`<button data-ilgi="${k}" class="${h===k?"sel":""}">${a}</button>`).join("")}</div>
+    ${A.es?`<p class="mut" style="margin-top:8px">Evlisin, yeni tanışma kapalı.</p>`:`<h3>Tanışma yolları</h3><div class="two">${Object.entries(KANAL).map(([k,K])=>`<button data-kanal="${k}" ${e?"disabled":""}>${K.ik} ${K.ad}<small>${K.not}. 1 eylem hakkı</small></button>`).join("")}</div>`}
+    ${A.cevre.length?`<h3>Tanıdıkların</h3>${A.cevre.map(x=>`<div class="rakip"><div><b>${esc(x.ad)}</b><span class="tag">${x.yas} · ${ES_MESLEK[x.m].ad}</span></div><small>${KARAKTER[x.k]} · ${KANAL[x.kaynak].ik} ${KANAL[x.kaynak].ad}</small>${cubuk("İlgi",0,`${Math.round(x.ilgi)}`,x.ilgi,x.ilgi>=50)}
+      <div class="three"><button data-yaz="${x.id}" ${e?"disabled":""}>Yaz</button><button data-cagir="${x.id}" ${e||A.iliski||A.es?"disabled":""}>Buluşmaya çağır</button><button data-birak="${x.id}">Bırak</button></div></div>`).join("")}`:""}</div>`;
+}
+function ozelPaneli(){ return sosyalKarti()+aileKarti()+ozelKarti(); }
+function ozelBagla(){
+  document.querySelectorAll("[data-kanal]").forEach(b=>b.onclick=()=>kanalAc(b.dataset.kanal));
+  document.querySelectorAll("[data-yaz]").forEach(b=>b.onclick=()=>kisiYaz(+b.dataset.yaz));
+  document.querySelectorAll("[data-cagir]").forEach(b=>b.onclick=()=>kisiCagir(+b.dataset.cagir));
+  document.querySelectorAll("[data-birak]").forEach(b=>b.onclick=()=>kisiBirak(+b.dataset.birak));
+  document.querySelectorAll("[data-ilgi]").forEach(b=>b.onclick=()=>ilgiSec(b.dataset.ilgi));
 }
 
 /* ========== GİDİŞAT GRAFİĞİ ========== */
@@ -4901,8 +5022,6 @@ function profilPaneli(){
       ${Object.entries(STAT).map(([k,v])=>cubuk(v,G.s[k],Math.floor(G.s[k]),G.s[k])).join("")}</div>
     ${muzikKarti()}
     ${butceKarti()}
-    ${aileKarti()}
-    ${ozelKarti()}
     ${hileKarti()}
     <div class="card">${ilBilgisi(G.il)}</div>
     <div class="card"><h2>Kariyer yolu</h2><ul class="perk">${MAKAM.slice(1).map((m,i)=>`<li><b style="${i<G.sev?"":"background:var(--soft);color:var(--mut)"}">${i<G.sev?"✓":i+1}</b><span>${makamAd(i+1)}</span></li>`).join("")}</ul></div>`;
@@ -4925,7 +5044,7 @@ function siyasetPaneli(){
     ${TEKLIF.map(t=>`<div class="gorev"><div><b>${t.ad}</b><small>${Object.keys(t.k).map(x=>KITLE[x][1]).join(" ve ")} için</small></div>${G.teklifler[t.id]?'<span class="tag ok">Yasalaştı</span>':`<button data-tk="${t.id}" ${e||bekle?"disabled":""}>Sun</button>`}</div>`).join("")}`:'<p class="mut">Kanun teklifi vermek için en az Milletvekili olmalısın.</p>'}</div>`+gidisatKarti();
 }
 const gunlukPaneli = () => mansetKarti()+`<div class="card log"><h2>Günlük</h2>${G.log.map(x=>{const i=x.indexOf(": ");return `<div><span>${esc(x.slice(0,i))}</span>${esc(x.slice(i+2))}</div>`}).join("")}</div>`;
-const SEKMELER = {oyun:["🎯","Oyun",oyunPaneli],siyaset:["🏛️","Siyaset",siyasetPaneli],harita:["🗺️","Harita",haritaPaneli],kadro:["👥","Kadro",kadroPaneli],profil:["👤","Profil",profilPaneli],gunluk:["📰","Günlük",gunlukPaneli]};
+const SEKMELER = {oyun:["🎯","Oyun",oyunPaneli],siyaset:["🏛️","Siyaset",siyasetPaneli],harita:["🗺️","Harita",haritaPaneli],kadro:["👥","Kadro",kadroPaneli],profil:["👤","Profil",profilPaneli],ozel:["💞","Özel",ozelPaneli],gunluk:["📰","Günlük",gunlukPaneli]};
 
 function partiSec(){
   modal(`<h2>Parti seçimi</h2><p class="mut">${G.parti?"Parti değiştirirsen teşkilat desteğinin yarısını kaybedersin.":"Üyelik, teşkilatta yükselmenin ilk adımı."} Yüzdeler oyun içi kurgusal değerlerdir.</p>`,
@@ -4949,7 +5068,7 @@ function ortakBozSor(p){
   modal(`<h2>İttifakı bitir</h2><p>${rozet(p)} ile ittifakın sona erecek.</p>`,[{t:"İttifakı bitir",cls:"btn-red",f:()=>ortakBoz(p)},{t:"Vazgeç"}]);
 }
 function ciz(){
-  if(!SEKMELER[sekme]) sekme="oyun";
+  if(!SEKMELER[sekme]||(sekme==="ozel"&&G.senaryo)) sekme="oyun";
   const sn=kHazirla(), sx=sn&&KRIZ[sn.id];
   const ek=sn?(sekme==="oyun"?senaryoKarti():sekme==="harita"?kHaritaKarti():""):"";
   const harita=document.querySelector(".game .mapwrap"), kaydir=harita?harita.scrollLeft:null;
@@ -4967,7 +5086,7 @@ function ciz(){
   </main>
   <nav class="dock">
     ${sn?kDugme():G.bitti?"":donemDugmesi()}
-    <div class="tabs">${Object.entries(SEKMELER).map(([k,v])=>`<button data-s="${k}" class="${sekme===k?"sel":""}"><span>${v[0]}</span>${v[1]}</button>`).join("")}</div>
+    <div class="tabs">${Object.entries(SEKMELER).filter(([k])=>!(k==="ozel"&&sn)).map(([k,v])=>`<button data-s="${k}" class="${sekme===k?"sel":""}"><span>${v[0]}</span>${v[1]}</button>`).join("")}</div>
   </nav>`;
   const bagla=(oz,f)=>document.querySelectorAll(`[data-${oz}]`).forEach(b=>b.onclick=()=>f(b.dataset[oz]));
   bagla("a",eylem); bagla("tempo",tempoSec); bagla("mu",muhalefetYap); bagla("bk",bakanSec); bagla("sv",savun); bagla("y",yetkiKullan); bagla("ys",yolsuzlukSor); bagla("k",i=>kampanyaYap(+i)); bagla("g",gorevYap); bagla("v",i=>vaatYap(+i)); bagla("e",ekipDegistir); bagla("p",politika);
@@ -4978,7 +5097,7 @@ function ciz(){
   bagla("hm",k=>{haritaModu=k;ciz();});
   document.querySelectorAll(".game [data-il]").forEach(g=>g.onclick=()=>{seciliIl=g.dataset.il;ciz();});
   const ata=(id,f,olay="onclick")=>{ if($(id)) $(id)[olay]=f; };
-  ata("aileVakit",aileVakit); ata("tanis",tanis); ata("bulus",bulus); ata("kontrol",kontrol); ata("hobiYap",hobiYap); ata("dugunSade",()=>evlen(false)); ata("dugunBuyuk",()=>evlen(true)); document.querySelectorAll("[data-hobi]").forEach(b=>b.onclick=()=>hobiSec(b.dataset.hobi)); ata("aileTatil",aileTatil); ata("aday",adayOl); ata("tartisma",tartisma); ata("ittifak",ittifak); ata("arastir",arastir);
+  ata("aileVakit",aileVakit); ozelBagla(); ata("bulus",bulus); ata("kontrol",kontrol); ata("hobiYap",hobiYap); ata("dugunSade",()=>evlen(false)); ata("dugunBuyuk",()=>evlen(true)); document.querySelectorAll("[data-hobi]").forEach(b=>b.onclick=()=>hobiSec(b.dataset.hobi)); ata("aileTatil",aileTatil); ata("aday",adayOl); ata("tartisma",tartisma); ata("ittifak",ittifak); ata("arastir",arastir);
   ata("hileBtn",hileUygula); ata("secHile",hilePenceresi); ata("refBtn",referandumPenceresi); ata("muhDiyalog",muhDiyalog); ata("muhBaski",muhBaski); ata("vergiAffi",vergiAffi); ata("vergiDenetim",vergiDenetimi); ata("partiBtn",partiSec); ata("kurBtn",partiKurPenceresi); ata("menuBtn",baslangic); ata("next",donemBitir); ata("tekrar",olustur); ata("halef",halefSec); bagla("gv",guvenlikSec); muzikBagla(); bagla("ipu",ipucuIlerle);
   ata("eskiYetki",()=>{eskiYetkiler=!eskiYetkiler;ciz();}); ata("karanlik",()=>{karanlikAcik=!karanlikAcik;ciz();}); ata("iade",iadeEt); ata("ortbas",ortbas);
   ata("ziyaret",()=>ilZiyareti(seciliIl||G.il));
